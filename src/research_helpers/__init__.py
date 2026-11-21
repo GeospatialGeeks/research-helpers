@@ -12,5 +12,8 @@ Modules (import only what you need; heavy dependencies are optional):
     spatial_cv      spatial block folds and the area of applicability of a model
     jobqueue        run long jobs one after another, after a condition, with a log
     litreview       literature review: ingest Scopus / Web of Science, de-duplicate, rule-based screening, bibliometrics
+    eodata          second routes to Earth Engine datasets (STAC, NASA Earthdata, Copernicus CDS, direct) and get() fallback
+    qgis            build, style, check and render QGIS projects (run in QGIS Python); guide docs/qgis.md
+    qgisprep        data for QGIS and design tools: polygon-only geometries, QGIS-safe GeoPackages, world files
 """
 __version__ = "0.4.0"
