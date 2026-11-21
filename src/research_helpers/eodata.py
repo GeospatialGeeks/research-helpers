@@ -93,8 +93,8 @@ CATALOGUE.update({
     "NASA/GLDAS/V022/CLSM/G025/DA1D": [Route("earthaccess", "GLDAS_CLSM025_DA1_D", note="GES DISC.")],
     "ECMWF/ERA5/HOURLY": [Route("cds", "reanalysis-era5-single-levels", note="Copernicus CDS; key in ~/.cdsapirc.")],
     "ECMWF/ERA5_LAND/HOURLY": [Route("cds", "reanalysis-era5-land", note="For one point, 'reanalysis-era5-land-timeseries' is far faster.")],
-    "UCSB-CHG/CHIRPS/DAILY": [Route("url", "https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/", note="CAUTION: steps up 2-3x over Indian Punjab in 2009-10 (station inputs); check trends against ERA5-Land.")],
-    "UCSB-CHG/CHIRPS/PENTAD": [Route("url", "https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_pentad/", note="Same caution as the daily product.")],
+    "UCSB-CHG/CHIRPS/DAILY": [Route("url", "https://data.chc.ucsb.edu/products/CHIRPS/v2.0/global_daily/", note="CAUTION: steps up 2-3x over Indian Punjab in 2009-10 (station inputs); check trends against ERA5-Land.")],
+    "UCSB-CHG/CHIRPS/PENTAD": [Route("url", "https://data.chc.ucsb.edu/products/CHIRPS/v2.0/global_pentad/", note="Same caution as the daily product.")],
     "NASA/GDDP-CMIP6": [Route("stac", PC, "nasa-nex-gddp-cmip6"), Route("url", "https://nex-gddp-cmip6.s3.us-west-2.amazonaws.com/", note="AWS open data copy.")],
     "projects/sat-io/open-datasets/GLOBAL-GLACIER-MASS-LOSS/elevation-change": [Route("url", "https://www.sedoo.fr/theia-publication-products/?uuid=c428c5b9-df8f-4f86-9b75-e04c778e29b9", note="Hugonnet et al. 2021, original tiles.")],
     # Air quality
