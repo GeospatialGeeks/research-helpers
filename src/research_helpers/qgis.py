@@ -51,7 +51,7 @@ def start(crs, title):
     if _APP is None:
         _APP = QgsApplication([], False); _APP.initQgis()
     P = QgsProject.instance(); P.clear()
-    P.setCrs(QgsCoordinateReferenceSystem.fromProj(crs) if str(crs).startswith("+proj") else QgsCoordinateReferenceSystem(crs))
+    P.setCrs(crs_of(crs))
     P.setTitle(title)
     return P, P.layerTreeRoot()
 
@@ -162,13 +162,23 @@ def label(layer, field, size=8, colour="#111", buffer=True, expression=False, mi
 
 def rect_lonlat(bbox, crs):
     """A QgsRectangle in `crs` from a lon/lat box [w, s, e, n]."""
-    t = QgsCoordinateTransform(QgsCoordinateReferenceSystem("EPSG:4326"), QgsCoordinateReferenceSystem(crs), QgsProject.instance())
+    t = QgsCoordinateTransform(QgsCoordinateReferenceSystem("EPSG:4326"), crs_of(crs), QgsProject.instance())
     return t.transformBoundingBox(QgsRectangle(*bbox))
+
+
+def crs_of(crs):
+    """A QgsCoordinateReferenceSystem from an authority id or a PROJ string, refusing an invalid one.
+    (QgsCoordinateReferenceSystem("+proj=...") is silently invalid; extents then stay in degrees and every map
+    zooms into one pixel - the 2026-11-22 smog layouts.)"""
+    c = QgsCoordinateReferenceSystem.fromProj(crs) if str(crs).startswith("+proj") else QgsCoordinateReferenceSystem(crs)
+    if not c.isValid():
+        raise ValueError(f"invalid CRS: {crs}")
+    return c
 
 
 def set_view(P, ext, crs):
     """Default project view extent."""
-    P.viewSettings().setDefaultViewExtent(QgsReferencedRectangle(ext, QgsCoordinateReferenceSystem(crs)))
+    P.viewSettings().setDefaultViewExtent(QgsReferencedRectangle(ext, crs_of(crs)))
 
 
 def hide_band_header(model, node):
