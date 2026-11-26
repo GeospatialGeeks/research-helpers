@@ -1,0 +1,11 @@
+% Urdu in Nastaliq for XeLaTeX documents built by the stack. The stack defines \urdufont from research_helpers.fonts
+% (Jameel Noori Nastaleeq when installed, else Noto Nastaliq Urdu, else Noto Naskh Arabic) before loading this file.
+%   \urdu{کوئٹہ شہر}            an Urdu word or phrase inside English text (right-to-left, joined, Nastaliq)
+%   \begin{urdupara} ... \end{urdupara}   a whole right-to-left paragraph
+% Needs XeLaTeX (TeX--XeT is used for direction); pdfLaTeX cannot shape Nastaliq.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{rhurdu}[2026/11/26 Urdu Nastaliq for the research-helpers stack]
+\providecommand{\urdufont}{\fontspec{Noto Naskh Arabic}[Script=Arabic]}
+\TeXXeTstate=1
+\newcommand{\urdu}[1]{\mbox{\beginR{\urdufont #1}\endR}}
+\newenvironment{urdupara}{\par\urdufont\beginR\setlength{\parindent}{0pt}}{\endR\par}

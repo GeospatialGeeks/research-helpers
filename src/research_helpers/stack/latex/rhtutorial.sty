@@ -1,0 +1,23 @@
+% Step-by-step tutorials and guides: an accessible, predictable rhythm (Goal, numbered steps with marked screenshots,
+% Check, checklist), used by the QGIS book, the SAR manual and the study-area guides. Load after rhcommon.
+%   \goal{...}  \checkbox{...}  \question{...}  \checklist{\item ... \item ...}
+%   \shot{file}{caption}{width}  a screenshot; the caption is also its alt text (qgis_tutor.py writes these)
+%   \menu{Layer > Add Layer}  \field{EPSG:32642}
+% Accessibility (Nov 2026): sans-serif body, ragged right (even word spacing helps dyslexic readers), generous line
+% spacing, high-contrast colours, one idea per box; never colour alone (each box also has a bold word).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{rhtutorial}[2026/11/26 accessible tutorial macros]
+\RequirePackage{xcolor,enumitem,ragged2e,amssymb,graphicx,float,caption}
+\DeclareOption{accessible}{\AtBeginDocument{\renewcommand{\familydefault}{\sfdefault}\normalfont\RaggedRight}}
+\ProcessOptions\relax
+\definecolor{rhgoal}{HTML}{0B4F8A}\definecolor{rhcheck}{HTML}{1E6B3A}\definecolor{rhq}{HTML}{8B1A1A}
+\newcommand{\rhbox}[3]{\par\medskip\noindent\fcolorbox{#1}{#1!6}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\textcolor{#1}{\textbf{#2}}\enspace #3}}\par\medskip}
+\newcommand{\goal}[1]{\rhbox{rhgoal}{Goal.}{#1}}
+\newcommand{\checkbox}[1]{\rhbox{rhcheck}{Check.}{#1}}
+\newcommand{\question}[1]{\rhbox{rhq}{Question.}{#1}}
+\newcommand{\checklist}[1]{\rhbox{rhcheck}{Before you move on:}{\begin{itemize}[label=$\square$]#1\end{itemize}}}
+\providecommand{\menu}[1]{\textbf{#1}}
+\providecommand{\field}[1]{\texttt{#1}}
+\newcommand{\shot}[3]{\begin{figure}[H]\centering\includegraphics[width=#3,height=0.42\textheight,keepaspectratio,alt={Screenshot: #2}]{#1}\caption{#2}\end{figure}}
+\newcommand{\shotold}[2]{\shot{#1}{#2}{\linewidth}}
+\captionsetup{justification=raggedright,singlelinecheck=false}

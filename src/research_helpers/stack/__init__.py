@@ -193,7 +193,8 @@ def font_commands():
          f"ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]" if main == "Caladea" else f"\\setmainfont{{{main}}}")
     t = (f"\\setmonofont{{Inconsolata.ttf}}[Path={fonts},Scale=MatchLowercase]" if mono == "Inconsolata"
          else f"\\setmonofont{{{mono}}}")
-    return m + t
+    from .. import fonts                   # Urdu Nastaliq for \urdu{} (rhurdu.sty), the same font as slides and maps
+    return m + t + fonts.latex_urdu()
 
 
 def tokens():
@@ -238,7 +239,8 @@ def pdf(project, *wanted):
             print(name, results[name], flush=True)
             continue
         write_tokens(out)
-        shutil.copy2(LATEX / "rhcommon.sty", out)
+        for sty in LATEX.glob("*.sty"):          # rhcommon, rhtutorial, rhurdu: shared by every layout
+            shutil.copy2(sty, out)
         _template_files(templates, out)
         fig = (d["_root"] / d.get("figures", "figures")).as_posix()
         d["_graphics"] = "{" + fig + "/}"

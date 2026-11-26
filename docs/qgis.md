@@ -52,3 +52,15 @@ P.write("project.qgz"); qk.stop()
 - CARTO basemap tiles now need an API key and draw "API KEY REQUIRED": use `LABELS` (Esri).
 - A custom PROJ projection shows as "Unknown CRS" in the status bar; the coordinates are still right.
 - Design programs strip georeferencing; keep the canvas size fixed and use world files to restore it.
+
+## Lessons from the QGIS book (November 2026)
+- QGIS 4.2: the Custom XYZ connection makes an invalid layer; use `type=xyz&url=...` (as `xyz()` here does).
+- Processing dialogs ignore `resize()`; `setMinimumSize()` works. Modal dialogs: open with a timer in one call,
+  grab in the next. `iface.actionProjectProperties()` (no `showProjectProperties` in QGIS 4).
+- Qt 6 names: `font.setBold(True)`, `Qgis.DistanceUnit.Kilometers`; layout items take mm; `setKeepLayerSet(True)`.
+- Filtering a layer read from inside a zip (`/vsizip/...` + subset string) crashed QGIS; extract to GeoPackage first.
+- `cat()` items are (value, label, colour); a wrong order silently gives black fills.
+- Windows dark mode makes QGIS 4 dark even with the default theme; a profile `python/startup.py` that sets the Qt
+  colour scheme to Light and the Fusion style fixes it.
+- QuickOSM (`quickosm:downloadosmdataextentquery`) returns one layer per geometry type: check points AND polygons
+  (Quetta hospitals: 16 points + 5 polygons). Whole-city `building` queries time out on public Overpass.
