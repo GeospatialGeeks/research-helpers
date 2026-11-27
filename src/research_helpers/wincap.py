@@ -70,3 +70,11 @@ def capture(window, path):
     im = im.crop((vis.left - full.left, vis.top - full.top, vis.right - full.left, vis.bottom - full.top))
     im.save(path)
     return im.size
+
+
+if __name__ == "__main__":              # python -m research_helpers.wincap "<title part>" out.png
+    import sys
+    hits = find(sys.argv[1])
+    if not hits:
+        sys.exit(f"no visible window with '{sys.argv[1]}' in its title")
+    print(capture(hits[0][0], sys.argv[2]))
