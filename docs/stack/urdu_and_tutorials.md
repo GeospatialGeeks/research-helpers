@@ -42,3 +42,29 @@ draws numbered markers, and writes one LaTeX chapter per script for the stack. U
 A book project is a normal stack project: `document.toml` with `layouts = ["manual"]`, `engine = "xelatex"`,
 `defines = ["preamble_book"]` (which loads rhtutorial and rhurdu) and one `chapters` entry per chapter file.
 Example: `AhmadAmmar.github.io/guides/study-area/qgis/book`.
+
+## Screenshot books: plan, capture, check, write (Nov 2026)
+
+1. **Plan**: one shot-list file per book (example: `AhmadAmmar.github.io/guides/study-area/qgis/book/shots/plan.py`).
+   Each step names the view or dialog to set up (pre-filled), the controls to mark, and how to close it.
+2. **Capture**: `T.run(steps)` then `T.wait()` takes the whole list in one QGIS call, in the background.
+3. **Check**: `shots/contact.py` puts a chapter on one sheet; fix the plan, rerun only the failed steps.
+4. **Write**: the text is written last, around verified pictures and numbers.
+
+House style (`T.shot(..., style="window")`, the default): the whole QGIS window with a Windows title bar and no
+taskbar; dialogs at a standard size (`T.centre`), centred, drawn on top; separate windows (Layout Designer, Model
+Designer) as their own full window; open menus drawn with their submenus.
+
+Lessons:
+- Qt timers only run while the event loop turns; QGIS does not turn it between MCP calls, so `T.wait()` does.
+- Errors inside a timer are silent unless caught; `T.run` records setup, capture and teardown errors.
+- QGIS restores remembered dialog sizes; only `setFixedSize` on the dialog *window* wins. `createAlgorithmDialog`
+  returns the inner form; use `.window()`.
+- `QWidget.grab()` leaves out View > Preview Mode (a graphics effect) and off-screen QgsPreviewEffect rendering did
+  not change pixels; `T._preview` applies the colour-vision arithmetic of qgspreviewEffect.cpp to the canvas part.
+  QGIS 4 reports `previewModeEnabled()` False even when set; the plan records the mode in `builtins.T_PREVIEW`.
+- Application dialogs (Field Calculator, Raster Calculator) are C++ classes Python does not wrap: `T.cast(dialog,
+  "builder", QgsExpressionBuilderWidget)`.
+- Wait for `mapCanvas().isDrawing()` to finish and for layouts to render before the picture.
+- Panel lookup prefers the exact title ("Browser", not "Browser (2)").
+- Opening an attribute table from a timer inside `T.run` once froze QGIS; open it before the run.
