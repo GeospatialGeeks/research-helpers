@@ -257,12 +257,36 @@ def to_markdown(tex, project, page_of, numbers):
     return re.sub(r"XREF([0-9a-f]+)ENDX", link, r.stdout.decode("utf8").replace("\r\n", "\n"))
 
 
+def urdu_out(s):
+    r"""\urdu{...} and the urdupara environment (rhurdu.sty) as plain markers that pandoc passes through;
+    urdu_in() turns them into right-to-left HTML in the Urdu font. Without this, pandoc drops \urdu{} text."""
+    s = re.sub(r"\\begin\{urdupara\}(.*?)\\end\{urdupara\}",
+               lambda m: "\n\nURDUPARA " + " ".join(m[1].split()) + " URDUEND\n\n", s, flags=re.S)
+    code = [m.span() for m in re.finditer(r"\\verb(.).*?\1|\\begin\{(verbatim|lstlisting)\}.*?\\end\{\2\}", s, flags=re.S)]
+    out, i = [], 0
+    while (k := s.find("\\urdu{", i)) >= 0:
+        if any(a <= k < b for a, b in code):      # \urdu shown as an example of code stays code
+            out.append(s[i:k + 1]); i = k + 1
+            continue
+        e = close_brace(s, k + len("\\urdu"))
+        out += [s[i:k], "URDUSPAN " + s[k + len("\\urdu{"):e - 1] + " URDUEND"]
+        i = e
+    return "".join(out) + s[i:]
+
+
+def urdu_in(md):
+    """Markers from urdu_out as HTML with lang and dir, so browsers and screen readers treat the text as Urdu."""
+    md = re.sub(r"URDUPARA (.*?) URDUEND", r'<p class="urdu" lang="ur" dir="rtl">\1</p>', md, flags=re.S)
+    return re.sub(r"URDUSPAN (.*?) URDUEND", r'<span class="urdu" lang="ur" dir="rtl">\1</span>', md, flags=re.S)
+
+
 def prepare(s, chapter, numbers, project):
     """Rewrite chapter LaTeX into a form pandoc reads faithfully."""
     s = s.replace("\\thechapter", chapter)
     # a footnote giving a link's address is for printed copies; on the web the link itself is enough
     s = re.sub(r"(\\href\{[^{}]*\}\{(?:[^{}]|\{[^{}]*\})*\})\\footnote\{\\texttt\{[^{}]*\}\}", r"\1", s)
     s = re.sub(r"\\input\{[^}]*\}", "", s)
+    s = urdu_out(s)
 
     def listing(m):
         """A listing from a file."""
@@ -346,6 +370,7 @@ def finish(md):
         md = re.sub(r"\\(text|textbf)\{" + inner + r"\\ensuremath\{((?:[^{}]|\{[^{}]*\})*)\}", lambda m: "\\" + m[1] + "{" + m[2].replace("\\,", " ") + "}" + m[3] + "\\" + m[1] + "{", md)
     md = re.sub(r"\\(text|textbf)\{([^{}]*)\}", lambda m: "\\" + m[1] + "{" + m[2].replace("\\,", " ") + "}", md)
     md = md.replace("BOXCLOSE", "</div>")
+    md = urdu_in(md)
     md = re.sub(r"(?m)^(#+) ", r"#\1 ", md)
     return units_out_of_text(md).replace('<div id="refs"', '## References\n\n<div id="refs"')
 

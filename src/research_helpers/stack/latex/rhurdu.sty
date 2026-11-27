@@ -8,4 +8,5 @@
 \providecommand{\urdufont}{\fontspec{Noto Naskh Arabic}[Script=Arabic]}
 \TeXXeTstate=1
 \newcommand{\urdu}[1]{\mbox{\beginR{\urdufont #1}\endR}}
-\newenvironment{urdupara}{\par\urdufont\beginR\setlength{\parindent}{0pt}}{\endR\par}
+% right-aligned, as Urdu starts on the right; extra line height because Nastaliq hangs below the line
+\newenvironment{urdupara}{\par\raggedleft\urdufont\setlength{\parindent}{0pt}\linespread{1.4}\selectfont\beginR}{\endR\par}

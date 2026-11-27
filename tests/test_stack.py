@@ -56,3 +56,17 @@ def test_own_layout_reads_the_projects_bibliography_and_reports_undefined(tmp_pa
     r = _own(load(tmp_path), out)
     assert r["pdf"]
     assert r["undefined"] == ["missing2021"]
+
+
+def test_urdu_fonts_helpers():
+    from research_helpers import fonts
+    assert fonts.to_urdu_digits(2026) == "۲۰۲۶"
+    assert "newfontfamily" in fonts.latex_urdu() and "urdufont" in fonts.latex_urdu()
+    assert "Nastaliq" in fonts.css_urdu()
+
+
+def test_shared_latex_packages_ship():
+    from pathlib import Path
+    import research_helpers.stack as S
+    names = {p.name for p in Path(S.__file__).with_name("latex").glob("*.sty")}
+    assert {"rhcommon.sty", "rhtutorial.sty", "rhurdu.sty"} <= names

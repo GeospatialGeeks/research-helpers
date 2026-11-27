@@ -1,10 +1,13 @@
 name = "stack_manual"
 title = "One source, every output"
-subtitle = "How documents and sites are built and versioned with research-helpers"
+subtitle = "Writing, building, versioning and publishing documents with research-helpers, from scratch"
 author = "Ahmad Ammar"
 layouts = ["manual"]
+engine = "xelatex"
 source = "tex"
-chapters = ["ch_use", "ch_rules"]
+figures = "figures"
+defines = ["preamble"]
+chapters = ["ch_start", "ch_first", "ch_write", "ch_edit", "ch_research", "ch_use", "ch_rules", "ch_maintain"]
 [web]
 site_name = "One source, every output"
-intro = "How one LaTeX source becomes PDFs and a website, and the rules that keep every project consistent."
+intro = "How one LaTeX source becomes PDFs, a website and a Word file, with Urdu, references and versions: a guide from installation onwards, with real outputs."

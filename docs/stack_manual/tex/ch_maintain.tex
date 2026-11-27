@@ -1,0 +1,52 @@
+\chapter{Looking after the stack}
+\label{ch:maintain}
+\goal{Know where each part lives, how to change one safely, and how lessons from projects come back into it.}
+
+\section{Where things are}
+\begin{center}\begin{tabular}{p{0.42\linewidth}p{0.5\linewidth}}\toprule
+File & What it does\\\midrule
+\texttt{stack/\_\_init\_\_.py} & layouts, \texttt{pdf}, \texttt{web}, \texttt{check}, \texttt{snapshot}, \texttt{deploy}\\
+\texttt{stack/\_\_main\_\_.py} & the command names\\
+\texttt{stack/latex/*.sty} & shared LaTeX packages: \texttt{rhcommon}, \texttt{rhtutorial}, \texttt{rhurdu}\\
+\texttt{stack/tokens.toml} & sizes, spacing and colours shared by PDF and web\\
+\texttt{stack/site.css} & web styles (including the Urdu font)\\
+\texttt{stack/studio.py}, \texttt{editor.py} & Studio; VS Code set-up, \texttt{preview}, \texttt{doctor}\\
+\texttt{tex\_web.py} & LaTeX to web pages through Pandoc\\
+\texttt{fonts.py} & which font draws Urdu, for LaTeX, web and maps\\
+\texttt{qgis.py}, \texttt{qgis\_tutor.py} & QGIS styling helpers; screenshot tutorials from QGIS\\
+\texttt{environment-stack.yml} & everything a clean machine or CI needs\\
+\texttt{tests/} & offline tests; \texttt{python -m pytest -q}\\\bottomrule
+\end{tabular}\end{center}
+
+\section{Changing something safely}
+\begin{enumerate}
+\item Reproduce the problem on \texttt{examples/starter} or \texttt{examples/demo}, the smallest documents.
+\item Fix it in the shared file, never by copying a private version into a project.
+\item Add a test in \texttt{tests/} for the case (for example \texttt{test\_urdu\_fonts\_helpers}).
+\item Run \texttt{python -m pytest -q}, rebuild the starter (\texttt{pdf}, \texttt{web}, \texttt{check}) and look at
+the \texttt{snapshot}.
+\item Write the lesson where the next person will look: the module's docstring and \texttt{docs/}.
+\end{enumerate}
+
+\section{Three lessons from building this manual}
+Writing this chapter on the starter found and fixed real faults, which is the point of a small example:
+\begin{itemize}
+\item The \emph{report} layout failed on \verb|\chapter|, since its class has no chapters. The stack now turns
+chapters into sections where needed.
+\item The website silently dropped Urdu written with \verb|\urdu{}|. Pandoc does not know the command; the web
+converter now passes Urdu through as right-to-left text in the Nastaliq font, marked \texttt{lang="ur"} for screen
+readers.
+\item Urdu paragraphs were set flush left in the PDF; \texttt{urdupara} now aligns right with taller lines.
+\item Urdu typed inside a code listing vanished: monospaced code fonts have no Urdu letters. Show Urdu in listings
+through an escape (\texttt{escapeinside}) that switches to \verb|\urdu{}|.
+\end{itemize}
+Earlier lessons (fonts loaded by file path on Windows, Nastaliq labels hidden by collisions in QGIS, Urdu that cannot
+be copied out of exported PDFs) are in \texttt{docs/stack/urdu\_and\_tutorials.md} and \texttt{docs/qgis.md}.
+
+\section{Known limits}
+\begin{itemize}
+\item No tagged (PDF/UA) output yet: the needed LaTeX package would not install on MiKTeX. Offer the website to
+screen-reader users.
+\item Studio's preview approximates; the PDF is the reference.
+\item Online builds have only open fonts; Jameel Noori Nastaleeq appears only on computers where it is installed.
+\end{itemize}

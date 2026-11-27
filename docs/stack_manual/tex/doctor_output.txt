@@ -1,0 +1,14 @@
+  ok       pandoc     pandoc 3.13
+  ok       xelatex    MiKTeX-XeTeX 4.15 (MiKTeX 25.4)
+  ok       latexmk    Latexmk, John Collins, 9 March 2026. Version 4.88
+  ok       xdvipdfmx  This is xdvipdfmx Version 20250410 (MiKTeX 25.4) by the DVIPDFMx proje
+  ok       biber      biber version: 2.21
+  ok       pdftocairo pdftocairo version 24.04.0
+  ok       git        git version 2.56.1.windows.1
+  ok       zensical   0.0.74
+  ok       research_helpers 0.5.0
+  ok       jupytext   1.19.6
+  ok       nbclient   0.10.2
+  ok       matplotlib 3.10.0
+  ok       urdu font  Jameel Noori Nastaleeq
+ready

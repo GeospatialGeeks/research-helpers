@@ -1,0 +1,14 @@
+# The only settings file a document needs. Copy this folder to start your own.
+name = "starter"
+title = "My first guide"
+subtitle = "A starting point you can copy"
+author = "Your Name"
+layouts = ["manual", "report"]      # see: python -m research_helpers.stack layouts
+engine = "xelatex"                   # needed for Urdu and other non-Latin scripts
+source = "tex"                       # folder with the chapter files
+chapters = ["ch_one", "ch_two"]      # tex/ch_one.tex, tex/ch_two.tex, in this order
+figures = "figures"
+defines = ["preamble"]               # tex/preamble.tex: packages this document adds
+[web]
+site_name = "My first guide"
+intro = "A two-chapter example: one source, a PDF and a website."

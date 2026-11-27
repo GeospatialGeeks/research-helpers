@@ -1,0 +1,64 @@
+\chapter{Editing, versions and publishing}
+\label{ch:edit}
+\goal{Edit comfortably, keep every version, see what changed, and put the result online only when you choose.}
+
+\section{Two ways to edit}
+\paragraph{VS Code.} Open the document folder (\menu{File > Open Folder}). Run once per repository
+\begin{lstlisting}[language=bash]
+python -m research_helpers.stack editor .
+\end{lstlisting}
+which writes VS Code settings and tasks, so that saving a chapter and running
+\texttt{python -m research\_helpers.stack preview tex/ch\_one.tex} shows the PDF of the whole document in a tab
+beside the text.
+
+\paragraph{Studio, in the browser.}
+\begin{lstlisting}[language=bash]
+python -m research_helpers.stack studio .
+\end{lstlisting}
+opens \url{http://127.0.0.1:8770/} on your own computer only. Every chapter appears top to bottom with its LaTeX on the
+left and a preview on the right (Fig.~\ref{fig:studio}). You can type in either side; plain paragraphs edited in the
+preview are written back into the LaTeX. \menu{Add figure} saves an image into \texttt{figures/} and inserts it;
+\menu{Ctrl + S} saves; \menu{Save and publish} rebuilds, records the change in git and publishes (only do this when
+you mean it). Without a folder name, Studio lists every document it finds.
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{fig_starter_studio.png}
+\caption{Studio editing the starter guide: chapter list on the left, LaTeX in the middle, preview on the right.
+The preview is a quick approximation: teaching boxes such as \texttt{\textbackslash checkbox} show as code there;
+the PDF is exact.}\label{fig:studio}
+\end{figure}
+
+\section{Keeping versions with git}
+git keeps every saved state (a \emph{commit}) of your files, with a message saying what changed. Once per document:
+\begin{lstlisting}[language=bash]
+git init
+git add document.toml tex figures
+git commit -m "First draft"
+\end{lstlisting}
+Then, after each piece of work: \texttt{git add -A} and \texttt{git commit -m "Chapter 2: add Urdu examples"}.
+\texttt{git log --oneline} lists the history; VS Code's \menu{Source Control} panel does the same by clicking.
+Do not name files \texttt{\_v2} or \texttt{final}: git is the version record (\texttt{check} reports such names).
+
+\section{Seeing what changed: snapshots}
+\begin{lstlisting}[language=bash]
+python -m research_helpers.stack snapshot .
+\end{lstlisting}
+saves pictures of every PDF page and every web page, on desktop and phone, into \texttt{snapshots/<date>/}, with an
+\texttt{index.html} to browse them. On the starter it printed \texttt{snapshots\textbackslash 2026-11-27 12 pictures}.
+Comparing two dates shows layout changes that a text comparison would miss.
+
+\section{Publishing}
+Nothing goes online until you run one of these:
+\begin{itemize}
+\item \texttt{python -m research\_helpers.stack deploy . ../my-site/teaching/my-guide} copies the built website into a
+larger site (files already there are kept).
+\item On GitHub, a workflow can build on every push. The personal site uses one
+(\texttt{.github/workflows/site.yml}): it installs the tools, runs \texttt{stack doctor}, builds every guide, and
+publishes to GitHub Pages. A copy for a new site is the \emph{academic-site-template}.
+\end{itemize}
+Builds on GitHub use the open fonts only; Jameel Noori Nastaleeq exists only where you installed it, so check the
+online version's Urdu too.
+
+\checklist{
+\item I can edit in VS Code or Studio and see the PDF.
+\item My document is a git repository with meaningful commit messages.
+\item I know which command publishes, and I run it only on purpose.}

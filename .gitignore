@@ -9,3 +9,5 @@ _archive/
 examples/demo/build/
 examples/demo/snapshots/
 web_figs.*
+examples/starter/build/
+examples/starter/snapshots/

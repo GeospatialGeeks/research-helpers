@@ -1,0 +1,19 @@
+\chapter{Writing}
+\goal{Write a paragraph, a list and a figure, and build them into a PDF and a web page.}
+
+Text is typed as ordinary paragraphs. A blank line starts a new paragraph. \textbf{Bold} and \emph{emphasis} are
+commands with the text in braces.
+
+\begin{itemize}
+\item a list item
+\item another one
+\end{itemize}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.8\linewidth]{fig_practice.png}
+\caption{A figure: the file sits in \texttt{figures/}, the caption describes it for readers who cannot see it.}
+\label{fig:practice}
+\end{figure}
+
+Refer to it by its label: see Fig.~\ref{fig:practice}.
+\checkbox{Run \texttt{python -m research\_helpers.stack pdf .} and find the PDF in \texttt{build/}.}

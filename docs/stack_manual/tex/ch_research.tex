@@ -1,0 +1,71 @@
+\chapter{References, literature reviews and Word}
+\label{ch:research}
+\goal{Build a checked reference list from DOIs, screen a literature search repeatably, and give a Word copy to
+those who need one.}
+
+These are separate small tools: use any of them without the rest of the stack. They run as \texttt{rh <command>}
+(or \texttt{python -m research\_helpers.cli <command>}); \texttt{rh --help} lists them all.
+
+\section{A checked reference list}
+\begin{lstlisting}[language=bash]
+rh bib refs.bib harris2020=10.1038/s41586-020-2649-2 --expect harris2020="Array programming with NumPy"
+\end{lstlisting}
+fetches the record for each DOI from Crossref, compares it with the title words you expect, and writes BibTeX.
+Real output:
+\begin{lstlisting}[language=text]
+OK harris2020 | Array programming with NumPy | Nature 2020
+1 of 1 references -> refs.bib
+\end{lstlisting}
+A mistyped DOI gives a different paper, and \texttt{--expect} catches that before it reaches your document. Add
+\texttt{--zotero} to offer the references to your Zotero library.
+
+\paragraph{Finding a DOI, critically.} \texttt{rh find-doi "Array programming with NumPy"} searches Crossref by
+title. Its real first answers were:
+\begin{lstlisting}[language=text]
+10.3410/f.738677898.793581450 | Faculty Opinions recommendation of Array programming with NumPy. | ...
+10.32614/cran.package.broadcast | broadcast: Broadcasted Array Operations Like 'NumPy' | ...
+10.1017/9781108778039.007 | NumPy | Learning Scientific Programming with Pyt | 2020
+\end{lstlisting}
+None of them is the paper (that is \texttt{10.1038/s41586-020-2649-2}, in \emph{Nature}): the first is a
+commentary on it. Search results are candidates, never answers; confirm the journal and year, then let
+\texttt{bib --expect} check it.
+
+\paragraph{Open-access copies.} \texttt{rh oa dois.txt pdfs/} downloads legal open-access PDFs for a list of DOIs
+and checks that each file is really the paper.
+
+\section{Screening a literature search}
+Export your searches from Scopus or Web of Science, then in Python:
+\begin{lstlisting}[language=Python]
+from research_helpers.litreview import ingest, screen
+rec, dups = ingest.load(scopus=["scopus.csv"], wos=["savedrecs.txt"])
+criteria = {"population": r"building|dwelling|housing",
+            "outcome": r"energy (efficiency|performance)|heat loss",
+            "method": r"remote sens|satellite|lidar|gis"}
+rec = screen.apply(rec, criteria, rule=screen.all_of(["population", "outcome", "method"]))
+\end{lstlisting}
+Every decision records which criteria matched, so anyone can repeat and question it. On four test titles:
+\begin{lstlisting}[language=text]
+title                                            matched                      decision
+Satellite mapping of building energy efficiency  method; outcome; population  included
+Housing policy in Europe                         population                   excluded: criteria not met
+Lidar estimates of dwelling heat loss            method; outcome; population  included
+Energy performance of offices: a survey          outcome                      excluded: criteria not met
+\end{lstlisting}
+Notice the last one: an office \emph{is} a building, but the word is not in the population pattern. Rules are only
+as good as their words; read a sample of the exclusions and widen the patterns. \texttt{screen.cohen\_kappa}
+measures agreement with a second human screener, \texttt{screen.prisma\_counts} gives the numbers for a PRISMA
+flow diagram, and \texttt{bibliometrics.summary} describes the included set (growth, sources, countries).
+Full reference: \texttt{docs/litreview.md}.
+
+\section{A Word copy}
+\begin{lstlisting}[language=bash]
+rh latex2docx main.tex thesis.docx
+rh latex2docx main.tex paper.docx --profile ieee
+\end{lstlisting}
+converts through Pandoc with citations, figure numbers and page settings (A4, Arial 12, 1.5 spacing by default; see
+\texttt{rh latex2docx --help}). Word copies are for reviewers and offices that require them; keep editing the LaTeX,
+and regenerate the Word file rather than editing it.
+
+\checklist{
+\item My \texttt{refs.bib} comes from \texttt{rh bib} with expected titles.
+\item My screening rules are written down and a sample of exclusions was read by a person.}

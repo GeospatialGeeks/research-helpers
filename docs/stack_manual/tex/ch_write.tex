@@ -1,0 +1,73 @@
+\chapter{Writing: the dozen commands you need}
+\label{ch:write}
+\goal{Write headings, lists, figures, tables, references, Urdu, and teaching boxes, each with a copyable example.}
+
+\section{Text and structure}
+\begin{lstlisting}[language=TeX]
+\chapter{Results}            % a chapter: one web page each
+\section{Rainfall}           % numbered 1.1, 1.2 ...
+\subsection{Winter}
+A paragraph. A blank line starts the next one.
+\textbf{bold}, \emph{emphasis}, \url{https://example.org}
+\begin{itemize}  \item one  \item two  \end{itemize}
+\begin{enumerate}\item first \item second\end{enumerate}
+\end{lstlisting}
+Every chapter file starts with \verb|\chapter|. In the article-style layouts (report, journal) the stack turns
+chapters into sections automatically, so one set of files serves every layout.
+
+\section{Figures and tables}
+\begin{lstlisting}[language=TeX]
+\begin{figure}[h]\centering
+\includegraphics[width=0.8\linewidth]{fig_rainfall.png}
+\caption{Monthly rainfall at the gauge, 2000--2025.}\label{fig:rain}
+\end{figure}
+See Fig.~\ref{fig:rain}.
+\begin{tabular}{lr}\toprule
+Month & Rain (mm)\\\midrule
+January & 42\\
+\bottomrule\end{tabular}
+\end{lstlisting}
+Put image files in \texttt{figures/}, named \texttt{fig\_...}. Write the caption for a reader who cannot see the
+image: on the website it is also the image's description for screen readers.
+
+\section{References}
+List the files in \texttt{document.toml} (\texttt{bibliography = "refs.bib"}) and cite with \verb|\citep{harris2020}|
+(``(Harris et al., 2020)'') or \verb|\citet{harris2020}| (``Harris et al. (2020)''). Chapter~\ref{ch:research}
+builds a checked \texttt{refs.bib} from DOIs.
+
+\section{Urdu in Nastaliq}
+Load \texttt{rhurdu} in the preamble and set \texttt{engine = "xelatex"}; the starter does both.
+\begin{lstlisting}[language=TeX,escapeinside={(*}{*)}]
+\urdu{(*\urdu{سیکھنا آسان ہے}*)}          % a phrase inside English text
+\begin{urdupara}
+(*\urdu{یہ ایک مکمل پیراگراف ہے}*) ...      % a whole right-aligned paragraph
+\end{urdupara}
+\end{lstlisting}
+(Code fonts have no Urdu letters, so Urdu typed inside a code listing disappears from the PDF; this listing shows it
+through an escape. In your own chapters, type the Urdu as shown.)
+In the PDF the stack uses the best Nastaliq font on the computer (Jameel Noori Nastaleeq if installed, else Noto
+Nastaliq Urdu, else Noto Naskh Arabic); on the website it uses the same list, falling back to the open Noto Nastaliq
+Urdu, which every visitor's browser can download. Type Urdu with the Windows Urdu keyboard
+(\emph{Settings > Time \& language > Language > Add Urdu}) or paste it; the file must be saved as UTF-8 (VS Code's
+default).
+\checkbox{In the PDF and on the web page the Urdu letters join, the phrase reads right to left, and the paragraph
+sits on the right. If letters stand apart, no Urdu font was found: \texttt{doctor} prints which one is used.}
+
+The same font choice serves maps, slides and notebooks: Python code asks
+\texttt{research\_helpers.fonts.urdu()} for the font name, \texttt{fonts.css\_urdu()} for web pages, and
+\texttt{fonts.to\_urdu\_digits(2026)} for Urdu numerals (۲۰۲۶).
+
+\section{Teaching boxes}
+\verb|\usepackage[accessible]{rhtutorial}| gives a sans-serif, left-aligned layout with wide line spacing, and:
+\begin{lstlisting}[language=TeX]
+\goal{What the reader can do after this section.}
+\checkbox{How to tell that a step worked.}
+\question{A question to think about.}
+\checklist{\item first thing done \item second thing done}
+\end{lstlisting}
+Each box is named in bold words, never by colour alone, and has the same place in every chapter, which helps readers
+who scan, use magnification, or find long text tiring.
+
+\checklist{
+\item I can add a chapter, a figure with a caption, a table and a citation.
+\item Urdu text appears joined and right to left in both PDF and web page.}

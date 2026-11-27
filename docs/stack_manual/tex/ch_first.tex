@@ -1,0 +1,77 @@
+\chapter{Your first document in fifteen minutes}
+\label{ch:first}
+\goal{Copy the starter example, make it yours, and build it into a PDF and a website.}
+
+\section{Copy the starter}
+The folder \texttt{examples/starter} is a complete two-chapter guide. Copy the whole folder somewhere of your own,
+for example \texttt{Documents/my-guide}, with File Explorer. It contains:
+\begin{lstlisting}[language=text]
+my-guide/
+  document.toml        the settings: title, author, chapters
+  tex/preamble.tex     extra packages (boxes, Urdu)
+  tex/ch_one.tex       chapter 1
+  tex/ch_two.tex       chapter 2
+  figures/fig_practice.png
+\end{lstlisting}
+
+\section{The settings file}
+Open \texttt{document.toml} in VS Code. Every line is \emph{name = value}; text after \# is a note for you.
+\lstinputlisting[language=text]{../../../examples/starter/document.toml}
+Change \texttt{title} and \texttt{author}. To add a chapter, create \texttt{tex/ch\_three.tex} and add
+\texttt{"ch\_three"} to \texttt{chapters}. That is all the configuration there is.
+
+\section{Build the PDF}
+In the terminal, go into the folder and build:
+\begin{lstlisting}[language=bash]
+cd Documents/my-guide
+python -m research_helpers.stack pdf .
+\end{lstlisting}
+The dot means ``this folder''. It builds every layout listed in \texttt{layouts}. The real output:
+\begin{lstlisting}[language=text]
+manual {'pdf': '...\\starter\\build\\starter_manual.pdf', 'errors': []
+report {'pdf': '...\\starter\\build\\starter_report.pdf', 'errors': []
+\end{lstlisting}
+\texttt{errors: []} means none. The PDFs are in \texttt{build/}. Figure~\ref{fig:first_pdf} shows chapter 2 of the
+manual layout, with Urdu set in Nastaliq.
+\begin{figure}[h]\centering
+\includegraphics[width=0.55\linewidth]{fig_starter_pdf.png}
+\caption{Chapter 2 of the starter PDF: English, an inline Urdu phrase, a right-aligned Urdu paragraph, and a
+checklist box.}\label{fig:first_pdf}
+\end{figure}
+
+\paragraph{When a build fails.} The \texttt{errors} list quotes LaTeX's message, such as
+\texttt{! Undefined control sequence}. The full log is \texttt{build/manual/main.log}; search it for the line
+starting with \texttt{!}, and the line below it names the file line (\texttt{l.12}). Most errors are a missing
+\verb|}| or a special character: write \verb|\%|, \verb|\&|, \verb|\_|, \verb|\#| for \%, \&, \_, \#.
+
+\section{Build the website}
+\begin{lstlisting}[language=bash]
+python -m research_helpers.stack web .
+\end{lstlisting}
+The site is written to \texttt{build/site}; open \texttt{build/site/index.html} in a browser, or preview it with
+\texttt{python -m http.server} inside that folder. Each chapter is a page, with search, a contents list, a PDF link
+and a phone layout (Fig.~\ref{fig:first_web}).
+\begin{figure}[h]\centering
+\includegraphics[width=0.9\linewidth]{fig_starter_web.png}
+\caption{The same chapter as a web page. The Urdu is marked as Urdu, right to left, so screen readers pronounce it
+correctly.}\label{fig:first_web}
+\end{figure}
+
+\section{Check it}
+\begin{lstlisting}[language=bash]
+python -m research_helpers.stack check .
+\end{lstlisting}
+It changes nothing; it reports names that break the naming rules and files the document lacks. The first time we
+ran it on the starter it found one problem:
+\begin{lstlisting}[language=text]
+starter problems 1
+  name: figures/practice.png
+\end{lstlisting}
+Figure files must start with \texttt{fig\_}, \texttt{map\_} or \texttt{story\_} (Chapter~\ref{ch:rules}). After
+renaming it to \texttt{fig\_practice.png} (and the name in the chapter), \texttt{check} printed
+\texttt{starter problems 0}.
+
+\checklist{
+\item I have my own copy with my title, and its PDF in \texttt{build/}.
+\item The website opens in a browser.
+\item \texttt{check} reports 0 problems.}

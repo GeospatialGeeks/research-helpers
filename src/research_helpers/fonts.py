@@ -24,7 +24,7 @@ import os
 from pathlib import Path
 
 URDU = ["Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Alvi Nastaleeq", "Noto Naskh Arabic"]
-URDU_WEB = "https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap"
+URDU_WEB = "https://cdn.jsdelivr.net/npm/@fontsource/noto-nastaliq-urdu@5.2.5/files/noto-nastaliq-urdu-arabic-400-normal.woff2"  # OFL, pinned; used by stack/site.css
 SHIPPED = Path(__file__).parent / "stack" / "fonts"     # OFL files only
 _DIRS = [Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts", Path.home() / "AppData/Local/Microsoft/Windows/Fonts",
          Path("/usr/share/fonts"), Path.home() / ".fonts", Path.home() / "Library/Fonts", SHIPPED]

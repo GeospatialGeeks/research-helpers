@@ -1,0 +1,69 @@
+\chapter{Start here}
+\label{ch:start}
+\goal{Know what the stack does, decide whether you need it, and install it on your own computer in about an hour.}
+
+\section{What it is, in one paragraph}
+You write a document once, as plain text files. The stack turns those files into a printable PDF (in several looks:
+a guide, a report, a journal paper), a website with one page per chapter, a Word file if a journal or office asks for
+one, and dated pictures of each version so you can see what changed. The same files hold your references, figures,
+Urdu text and code. Nothing is locked into one program, and every step can be repeated by someone else.
+
+\section{Do you need it?}
+\begin{center}\begin{tabular}{p{0.45\linewidth}p{0.45\linewidth}}\toprule
+You probably need it if \ldots & You probably do not if \ldots\\\midrule
+you write long documents (thesis, guide, book, pamphlet) that change for months &
+you write one short letter or a two-page form \\
+you want the same text as PDF and website & Word or Google Docs already serves you and your readers \\
+you need references, numbered figures and equations kept right automatically & you never cite or number anything \\
+you mix English and Urdu (or another script) & \\\bottomrule
+\end{tabular}\end{center}
+For a small use, you can take only one piece: the reference checker (Chapter~\ref{ch:research}), the Word converter,
+or the Urdu commands, without the rest.
+
+\section{Words you will meet}
+\begin{description}
+\item[Terminal] A window where you type commands instead of clicking. On Windows: \emph{Anaconda Prompt} (after step 1
+below) or the terminal inside VS Code. Each command is one line; press Enter to run it.
+\item[Folder (directory)] The same as in File Explorer. \texttt{cd my-guide} means ``go into the folder my-guide''.
+\item[LaTeX] A way of writing documents as plain text with commands such as \verb|\section{Results}|; a program then
+lays out the pages. You need only a dozen commands (Chapter~\ref{ch:write}).
+\item[Python] The language the stack is written in. You do not need to know it; you only run its commands.
+\item[git] A record of every version of your files (Chapter~\ref{ch:edit}).
+\item[\texttt{document.toml}] The one settings file each document has: its title, author and chapter list.
+\end{description}
+
+\section{Install, step by step}
+Do these once per computer. Each takes 5 to 20 minutes, mostly downloading.
+\begin{enumerate}
+\item \textbf{Python, through Miniconda.} Download from \url{https://docs.conda.io/en/latest/miniconda.html} and
+install with the defaults. Then open \emph{Anaconda Prompt} from the Start menu.
+\item \textbf{LaTeX.} Windows: MiKTeX, \url{https://miktex.org/download}; in its settings choose \emph{Install missing
+packages on the fly: Yes}. Mac: MacTeX. Linux: \texttt{sudo apt install texlive-full}.
+\item \textbf{git.} \url{https://git-scm.com/downloads}, defaults are fine.
+\item \textbf{VS Code} (an editor for the text files): \url{https://code.visualstudio.com}. Add the extension
+\emph{LaTeX Workshop} for the PDF preview.
+\item \textbf{The stack itself.} In the Anaconda Prompt, one line at a time:
+\begin{lstlisting}[language=bash]
+git clone https://github.com/GeospatialGeeks/research-helpers
+cd research-helpers
+conda env create -f environment-stack.yml
+conda activate stack
+\end{lstlisting}
+The third line installs Python, Pandoc (the converter used for the website and Word) and the stack, in a separate
+\emph{environment} called \texttt{stack} so nothing else on your computer changes. Run \texttt{conda activate stack}
+again whenever you open a new terminal.
+\end{enumerate}
+
+\section{Check that everything is there}
+\begin{lstlisting}[language=bash]
+python -m research_helpers.stack doctor
+\end{lstlisting}
+It lists each tool with its version. The first run can take two minutes (MiKTeX checks itself). On the author's
+computer it printed:
+\lstinputlisting[language=text]{doctor_output.txt}
+A line saying \texttt{missing} names what to install; the last line says \texttt{ready} when nothing is missing.
+The \texttt{urdu font} line is only a note: Urdu needs a Nastaliq font (Chapter~\ref{ch:write}), English does not.
+
+\checklist{
+\item \texttt{conda activate stack} works in a new terminal.
+\item \texttt{doctor} ends with \texttt{ready}.}

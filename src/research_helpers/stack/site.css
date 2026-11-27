@@ -16,3 +16,8 @@ mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%}
 .md-typeset .nb-prompt{font:600 .7rem/1.2 var(--md-code-font-family,monospace);color:var(--md-default-fg-color--light);margin:1.1em 0 -.6em}
 .md-typeset .nb-Out{color:var(--md-accent-fg-color)}
 .md-typeset .nb-Out + .highlight pre,.md-typeset .nb-Out + .highlight code{background:transparent}.md-typeset .nb-Out + .highlight pre{border-left:3px solid var(--md-accent-fg-color);box-shadow:none}
+/* Urdu (rhurdu.sty, \urdu{} and urdupara): Nastaliq, right to left. The installed favourite first, then the open
+   Noto Nastaliq Urdu (OFL) from a pinned CDN copy; same order as research_helpers.fonts.css_urdu(). */
+@font-face{font-family:"RH Nastaliq";font-display:swap;src:local("Jameel Noori Nastaleeq"),local("Noto Nastaliq Urdu"),url("https://cdn.jsdelivr.net/npm/@fontsource/noto-nastaliq-urdu@5.2.5/files/noto-nastaliq-urdu-arabic-400-normal.woff2") format("woff2")}
+.md-typeset .urdu{font-family:"RH Nastaliq","Noto Naskh Arabic",serif;font-size:1.15em;line-height:2.2}
+.md-typeset p.urdu{text-align:right}

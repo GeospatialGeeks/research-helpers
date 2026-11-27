@@ -251,8 +251,10 @@ def pdf(project, *wanted):
         if name in BOOK_LAYOUTS:
             extra.append(f"\\lstset{{inputpath={{{src.as_posix()}}}}}")
         engine = d.get("engine", "xelatex" if name in BOOK_LAYOUTS else "pdflatex")
-        if engine == "xelatex" and name in BOOK_LAYOUTS:
+        if engine == "xelatex":                  # Urdu (fonts.py) for every XeLaTeX layout, not only books
             extra.insert(0, font_commands())
+        # one chapter file serves every layout: where the class has no \chapter (article), it becomes \section
+        extra.insert(0, r"\makeatletter\@ifundefined{chapter}{\let\chapter\section}{}\makeatother")
         d["_extra"] = "\n".join(extra) + "\n"
         parts = d.get("chapters") if name == "manual" and d.get("chapters") else [d["body"]] if d.get("body") else d.get("chapters", ["body"])
         d["_body"] = "\n".join(f"\\input{{{c}}}" for c in parts)

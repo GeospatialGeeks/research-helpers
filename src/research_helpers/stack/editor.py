@@ -115,5 +115,8 @@ def doctor():
         except md.PackageNotFoundError:
             print(f"  missing  {pkg}")
             bad += 1
+    from .. import fonts                     # Urdu is optional: report, never count as missing
+    u = fonts.urdu(); have = fonts.check().get(u)
+    print(f"  {'ok' if have else 'note':8} {'urdu font':10} {u if have else 'none installed; Urdu needs Noto Nastaliq Urdu or Jameel Noori Nastaleeq'}")
     print("ready" if not bad else f"{bad} missing: see environment-stack.yml")
     return bad
