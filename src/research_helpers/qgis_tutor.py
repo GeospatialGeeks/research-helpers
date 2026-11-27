@@ -435,10 +435,13 @@ class _Tutor:
 
     @staticmethod
     def maximise():
-        """The fixed frame for every picture: QGIS maximised, one Browser and one Layers panel."""
+        """The fixed frame for every picture: QGIS maximised, light theme, one Browser and one Layers panel."""
+        from qgis.PyQt.QtGui import QGuiApplication
+        QGuiApplication.styleHints().setColorScheme(Qt.ColorScheme.Light)      # startup.py's timer does not always
+        QApplication.setStyle("Fusion"); QApplication.setPalette(QApplication.style().standardPalette())   # win
         mw = iface.mainWindow(); mw.showMaximized()
         for d in mw.findChildren(QDockWidget):
-            if d.windowTitle().startswith("Browser (") or d.windowTitle() in ("Layer Styling", "Processing Toolbox", "Log Messages"):
+            if d.windowTitle().startswith("Browser (") or d.windowTitle() in ("Layer Styling", "Processing Toolbox", "Log Messages", "SCP Dock"):
                 d.hide()
         QApplication.processEvents()
 
