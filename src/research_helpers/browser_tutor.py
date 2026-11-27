@@ -47,7 +47,7 @@ class Browser:
         """Close guided tours, cookie banners and welcome pop-ups so they do not cover the steps being taught."""
         for _ in range(4):
             hit = False
-            for t in ("Skip", "Skip tour", "Close", "Got it", "Accept all", "Accept", "OK", "No thanks"):
+            for t in ("Skip", "Skip tour", "Close", "Got it", "I decline", "Decline", "Reject all", "Accept all", "Accept", "OK", "No thanks"):
                 loc = self.page.get_by_role("button", name=t, exact=True)
                 try:
                     if loc.count() and loc.first.is_visible():

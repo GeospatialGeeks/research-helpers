@@ -52,6 +52,9 @@ def capture(window, path):
     """Save the whole window (a title substring or an hwnd) as PNG; returns (width, height)."""
     from PIL import Image
     h = window if isinstance(window, int) else find(window)[0][0]
+    if user32.IsIconic(h):                              # minimised windows cannot be rendered: restore without
+        user32.ShowWindow(h, 4)                         # activating (SW_SHOWNOACTIVATE), so focus stays with the user
+        import time; time.sleep(1.0)
     vis, full = _rect(h)
     W, H = full.right - full.left, full.bottom - full.top
     hdc = user32.GetWindowDC(h); mdc = gdi32.CreateCompatibleDC(hdc); bmp = gdi32.CreateCompatibleBitmap(hdc, W, H)
