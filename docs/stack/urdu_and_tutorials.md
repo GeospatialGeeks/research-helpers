@@ -68,3 +68,26 @@ Lessons:
 - Wait for `mapCanvas().isDrawing()` to finish and for layouts to render before the picture.
 - Panel lookup prefers the exact title ("Browser", not "Browser (2)").
 - Opening an attribute table from a timer inside `T.run` once froze QGIS; open it before the run.
+
+## Browser and RStudio books (Nov 2026)
+
+Browsers: `research_helpers.browser_tutor` (separate empty Chrome profile; placeholder-only forms; markers) and
+`research_helpers.wincap` (whole-window capture in the background with PrintWindow; restores a minimised window
+without focus). The user's own logged-in browser (Firefox) is used only in short foreground bursts, announced
+first, with personal names blurred in figures.
+
+RStudio, driven through the `btw` MCP session (`r-session`) and `book/shots/rstudio_shots.R` in the habitat guide:
+- Start RStudio with `--disable-backgrounding-occluded-windows --disable-renderer-backgrounding
+  --disable-background-timer-throttling`; otherwise Electron stops repainting a covered window and captures show
+  stale frames.
+- Code goes to the Console with `rstudioapi::sendToConsole()`, so the reader sees it typed with its output. Steps
+  are chained with `later::later()`; completion is detected with `addTaskCallback()` because some packages
+  (ENMeval) run the event loop during long computations. Long computations are not filmed: run the script
+  beforehand and show its saved results.
+- Pane layout per step: code -> Zoom Source, wide output -> Zoom Console, plots -> Zoom Plots. Pause about 1 s after
+  a layout change before printing, because R wraps output at the console width it had when printing.
+- Scripts for screenshot books keep lines under 70 characters; set Global Options > Code > Display > margin 70 and
+  soft-wrap. A narrow left column makes soft-wrapped code unreadable: widen it (drag the divider).
+- Helpers live in a hidden environment (`.shots`) so the Environment pane shows only the reader's objects.
+- On Windows `shQuote()` defaults to single quotes, which cmd passes literally (use `type = "cmd"`), and
+  `system2(env = )` is ignored (use `Sys.setenv()`).
