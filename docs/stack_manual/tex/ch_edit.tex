@@ -27,6 +27,18 @@ The preview is a quick approximation: teaching boxes such as \texttt{\textbacksl
 the PDF is exact.}\label{fig:studio}
 \end{figure}
 
+\section{Accepting extracted data: the review page}
+When values are read automatically from papers (data, method, validation design, metric), they wait in a queue
+until you check them. Open the queue beside the sheet it feeds:
+\begin{lstlisting}[language=bash]
+python -m research_helpers.stack review extraction_queue.csv focused_extraction.csv
+\end{lstlisting}
+Each study is a card: the value now in the sheet, the proposed value (editable), and the sentence and page it was
+read from, with the PDF open on the right. \menu{Accept into sheet} writes the edited values (the sheet is backed
+up once, with the date and time, before the first change); \menu{Reject} leaves the sheet as it was. Nothing else
+writes to the sheet. After a session, rebuild tables, figures, numbers and the PDF from the sheet with the project's
+refresh command (for the PhD review: \texttt{python run\_all.py --iteration <folder> --refresh}).
+
 \section{Keeping versions with git}
 git keeps every saved state (a \emph{commit}) of your files, with a message saying what changed. Once per document:
 \begin{lstlisting}[language=bash]
