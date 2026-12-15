@@ -457,9 +457,11 @@ def local_repo(slug):
     return _REPOS.get(slug.lower())
 
 
-def studio(target=None, port="8770"):
+def studio(target=None, port="8770", reviews=None):
     """With a document (or a file in one): open it. Without: the hub of every document under ~/dev, which stays
-    running; /open?file=<path to a .tex> (used by the site's Admin bar) opens that document at that chapter."""
+    running; /open?file=<path to a .tex> (used by the site's Admin bar) opens that document at that chapter.
+    reviews: {key: review.Review} served at /x/<key>/ (extraction queues to accept or reject, see review.py)."""
+    reviews = reviews or {}
     one = find_document(target) if target else None
     if target and one is None:
         sys.exit(f"no document.toml at or above {target}")
@@ -472,6 +474,7 @@ def studio(target=None, port="8770"):
     def index():
         """Index page of documents."""
         rows = "".join(f'<li><a href="/d/{k}/">{k.replace("~", " / ")}</a></li>' for k in sorted(docs))
+        rows += "".join(f'<li><a href="/x/{k}/">Review: {k}</a></li>' for k in sorted(reviews))
         return ("<!doctype html><meta charset=utf-8><title>Studio</title><style>body{font:16px/1.6 system-ui;margin:40px auto;max-width:760px;"
                 "padding:0 16px;background:#fbfaf7;color:#1d1d1f}@media(prefers-color-scheme:dark){body{background:#18181a;color:#e8e6e1}a{color:#5cc3c3}}"
                 f"</style><h1>Studio</h1><p>{len(docs)} documents with a document.toml.</p><ul>{rows}</ul>")
@@ -515,6 +518,8 @@ def studio(target=None, port="8770"):
                     docs[key] = doc
                 return "redirect", f"/d/{key}/#ch-{f.stem}", u
             parts = u.path.strip("/").split("/", 2)
+            if parts[0] == "x" and len(parts) >= 2 and parts[1] in reviews:
+                return "review", (reviews[parts[1]], parts[2] if len(parts) == 3 else ""), u
             if parts[0] == "d" and len(parts) >= 2 and parts[1] in docs:
                 return "doc", (Doc(docs[parts[1]], parts[1]), parts[2] if len(parts) == 3 else ""), u
             return ("index" if u.path == "/" else "404"), None, u
@@ -531,6 +536,14 @@ def studio(target=None, port="8770"):
                 return self._send(f'<!doctype html><meta charset=utf-8><title>Opening in VS Code</title>'
                                   f'<p style="font:16px system-ui;margin:40px">Opening <code>{html_escape(str(arg))}</code> in VS Code… '
                                   f'<a href="{link}">open it</a> if nothing happens.</p><script>location.href={json.dumps(link)}</script>')
+            if kind == "review":
+                rv, rest = arg
+                if rest == "":
+                    return self._send(rv.page())
+                if rest == "pdf":
+                    f = rv.pdf(parse_qs(u.query).get("i", ["0"])[0])
+                    if f:
+                        return self._send(f.read_bytes(), "application/pdf")
             if kind == "doc":
                 doc, rest = arg
                 if rest == "":
@@ -544,6 +557,11 @@ def studio(target=None, port="8770"):
         def do_POST(self):
             """Save edits and run actions."""
             kind, arg, u = self._route()
+            if kind == "review" and arg[1] == "decide":
+                try:
+                    return self._send(arg[0].decide(json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))), "text/plain")
+                except (ValueError, KeyError, IndexError, OSError) as e:
+                    return self._send(f"not saved: {e}", "text/plain", 400)
             if kind != "doc":
                 return self._send("not found", "text/plain", 404)
             doc, rest = arg
@@ -578,7 +596,7 @@ def studio(target=None, port="8770"):
     except OSError:  # the hub is already running: just open the page
         server = None
     key = key_of(one)
-    url = f"http://127.0.0.1:{port}/" + (f"d/{key}/" if key else "")
+    url = f"http://127.0.0.1:{port}/" + (f"d/{key}/" if key else f"x/{next(iter(reviews))}/" if reviews else "")
     if os.environ.get("RH_NO_BROWSER") != "1":
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     if server:
