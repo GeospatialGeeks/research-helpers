@@ -36,19 +36,25 @@ def tag(other_tags, key):
     return m.group(1) if m else ""
 
 
-def _read(pbf, layer, columns):
+def _read(pbf, layer, columns, bbox=None):
+    """bbox (west, south, east, north) in degrees keeps only features inside it: Geofabrik extracts carry features of
+    neighbouring countries (e.g. Scottish marine protected areas in the Ireland extract)."""
     _gdal_env()
     import geopandas as gpd
-    return gpd.read_file(str(pbf), layer=layer, columns=columns)
+    g = gpd.read_file(str(pbf), layer=layer, columns=columns)
+    if bbox is not None:
+        from shapely.geometry import box
+        g = g[g.geometry.notna() & g.geometry.within(box(*bbox))]
+    return g
 
 
-def railways(pbf, crs, running_only=True, keep_light_rail=False):
+def railways(pbf, crs, running_only=True, keep_light_rail=False, bbox=None):
     """Railway lines with a status column: operating, construction, disused, abandoned (incl. razed, dismantled), preserved.
 
     Lifecycle prefixes (disused:railway=rail, abandoned:railway=rail) are recognised as well as railway=disused etc.
     Sidings, yards, spurs and crossovers are dropped when running_only.
     """
-    g = _read(pbf, "lines", ["name", "railway", "other_tags"])
+    g = _read(pbf, "lines", ["name", "railway", "other_tags"], bbox)
     ot = g["other_tags"].fillna(""); rw = g["railway"].fillna("")
     status = []
     for r, o in zip(rw, ot):
@@ -67,26 +73,26 @@ def railways(pbf, crs, running_only=True, keep_light_rail=False):
     return g.drop(columns=["other_tags"]).to_crs(crs)
 
 
-def stations(pbf, crs, kinds=("station", "halt")):
+def stations(pbf, crs, kinds=("station", "halt"), bbox=None):
     """Heavy-rail stations and halts (light rail and metro stations excluded)."""
-    p = _read(pbf, "points", ["name", "other_tags"])
+    p = _read(pbf, "points", ["name", "other_tags"], bbox)
     rw = p["other_tags"].map(lambda s: tag(s, "railway"))
     keep = rw.isin(kinds) & ~p["other_tags"].fillna("").str.contains('"station"=>"light_rail"|"station"=>"subway"')
     p = p[keep].copy(); p["kind"] = rw[p.index]
     return p.drop(columns=["other_tags"]).to_crs(crs)
 
 
-def wetlands(pbf, crs):
+def wetlands(pbf, crs, bbox=None):
     """natural=wetland polygons with their wetland type (bog, fen, marsh, ...)."""
-    m = _read(pbf, "multipolygons", ["name", "natural", "other_tags"])
+    m = _read(pbf, "multipolygons", ["name", "natural", "other_tags"], bbox)
     m = m[m["natural"].eq("wetland")].copy()
     m["wetland"] = m["other_tags"].map(lambda s: tag(s, "wetland") or "wetland")
     return m.drop(columns=["other_tags"]).to_crs(crs)
 
 
-def protected_areas(pbf, crs):
+def protected_areas(pbf, crs, bbox=None):
     """boundary=protected_area / national_park and leisure=nature_reserve polygons with their designation."""
-    m = _read(pbf, "multipolygons", ["name", "boundary", "leisure", "other_tags"])
+    m = _read(pbf, "multipolygons", ["name", "boundary", "leisure", "other_tags"], bbox)
     m = m[m["boundary"].isin(["protected_area", "national_park"]) | m["leisure"].eq("nature_reserve")].copy()
     m["designation"] = m["other_tags"].map(lambda s: tag(s, "designation") or tag(s, "protection_title"))
     return m.drop(columns=["other_tags"]).to_crs(crs)
