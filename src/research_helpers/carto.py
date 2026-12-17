@@ -80,6 +80,13 @@ def scale_bar(ax, location="lower left"):
     return bar
 
 
+def north_arrow(ax, x=0.94, y=0.88, size=0.06):
+    """A north arrow in axes coordinates (only true north for projections with north up at that point; say so if not)."""
+    ax.annotate("N", xy=(x, y + size), xytext=(x, y), xycoords="axes fraction", ha="center", va="center", fontsize=10, fontweight="bold",
+                color=INK, arrowprops=dict(facecolor=INK, edgecolor=INK, width=3, headwidth=10, headlength=9), zorder=30,
+                path_effects=[pe.withStroke(linewidth=3, foreground="white")])
+
+
 def panel_labels(axes, x=-0.02, y=1.03):
     """Label axes (a), (b), ... at their top left."""
     for i, ax in enumerate(axes):
