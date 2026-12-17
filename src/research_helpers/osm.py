@@ -96,3 +96,17 @@ def protected_areas(pbf, crs, bbox=None):
     m = m[m["boundary"].isin(["protected_area", "national_park"]) | m["leisure"].eq("nature_reserve")].copy()
     m["designation"] = m["other_tags"].map(lambda s: tag(s, "designation") or tag(s, "protection_title"))
     return m.drop(columns=["other_tags"]).to_crs(crs)
+
+
+ROAD_CLASSES = ("motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "service",
+                "track", "cycleway", "footway", "path", "bridleway", "living_street", "pedestrian")
+
+
+def roads(pbf, crs, classes=ROAD_CLASSES, bbox=None):
+    """highway=* lines (including *_link) with their class, plus greenway/cycle-route flag. Used for severance and
+    level-crossing counts where a new or reinstated railway meets the road and path network."""
+    g = _read(pbf, "lines", ["name", "highway", "other_tags"], bbox)
+    g = g[g["highway"].notna()].copy()
+    g["highway"] = g["highway"].str.replace("_link", "", regex=False)
+    g = g[g["highway"].isin(classes)]
+    return g.drop(columns=["other_tags"]).to_crs(crs)

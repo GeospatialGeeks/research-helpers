@@ -110,3 +110,109 @@ def logit_share(gc_a, gc_b, beta=0.035, asc=0.0):
 def generalised_time(in_vehicle_min, wait_min=0.0, access_min=0.0, transfers=0, transfer_penalty=10.0, money=0.0, vot_per_hour=15.0):
     """Minutes: access + wait + in-vehicle + transfer penalties + money converted at the value of time."""
     return access_min + wait_min + in_vehicle_min + transfer_penalty * np.asarray(transfers) + 60 * np.asarray(money) / vot_per_hour
+
+
+# ---------------------------------------------------------------- alignment engineering (horizontal, vertical, speed)
+
+def resample_line(line, step_m=50.0):
+    """Points every step_m along a shapely line. Returns (s, x, y): chainage in m and coordinates."""
+    s = np.arange(0.0, line.length, step_m)
+    s = np.append(s, line.length)
+    xy = np.array([line.interpolate(v).coords[0] for v in s])
+    return s, xy[:, 0], xy[:, 1]
+
+
+def curvature_radius(x, y, step_m, window_m=800.0):
+    """Horizontal radius (m) at each point from the circle through the points window_m/2 behind and ahead, after
+    smoothing over the window. A routed raster path is a staircase at cell scale; the window removes that and keeps
+    the curves a train actually follows. Straight = inf."""
+    from scipy.ndimage import uniform_filter1d
+    k = max(int(window_m / step_m / 2), 1)
+    xs, ys = uniform_filter1d(x, 2 * k + 1, mode="nearest"), uniform_filter1d(y, 2 * k + 1, mode="nearest")
+    i = np.arange(len(x)); a, b = np.clip(i - k, 0, len(x) - 1), np.clip(i + k, 0, len(x) - 1)
+    ax, ay, bx, by = xs[a] - xs, ys[a] - ys, xs[b] - xs, ys[b] - ys
+    cross = ax * by - ay * bx
+    la, lb, lc = np.hypot(ax, ay), np.hypot(bx, by), np.hypot(bx - ax, by - ay)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        r = la * lb * lc / (2 * np.abs(cross))
+    return np.where(np.isfinite(r), r, np.inf)
+
+
+def curve_speed(radius_m, cant_mm=150.0, deficiency_mm=100.0, gauge_mm=1500.0):
+    """Max speed (m/s) on a curve: v^2/R = g (cant + cant deficiency) / gauge. EN 13803 style limits: cant 150-180 mm,
+    deficiency 100-150 mm (more with tilting trains). Lateral acceleration felt by the passenger is g * deficiency /
+    gauge (0.65 m/s^2 at 100 mm), the ride-comfort limit."""
+    return np.sqrt(radius_m * 9.81 * (cant_mm + deficiency_mm) / gauge_mm)
+
+
+def radius_for_speed(v_ms, cant_mm=150.0, deficiency_mm=100.0, gauge_mm=1500.0):
+    return v_ms ** 2 * gauge_mm / (9.81 * (cant_mm + deficiency_mm))
+
+
+def speed_profile(s, v_limit, accel=0.6, decel=0.6, v_start=0.0, v_end=0.0):
+    """Fastest speed (m/s) at each chainage s (m) under the limit, from rest to rest: forward pass with acceleration,
+    backward pass with braking (v^2 = v0^2 + 2 a ds). Returns (v, time_s)."""
+    v = np.minimum(np.asarray(v_limit, float), np.inf).copy(); v[0] = min(v[0], v_start); v[-1] = min(v[-1], v_end)
+    ds = np.diff(s)
+    for i in range(1, len(s)):
+        v[i] = min(v[i], np.sqrt(v[i - 1] ** 2 + 2 * accel * ds[i - 1]))
+    for i in range(len(s) - 2, -1, -1):
+        v[i] = min(v[i], np.sqrt(v[i + 1] ** 2 + 2 * decel * ds[i]))
+    vm = np.maximum((v[1:] + v[:-1]) / 2, 0.3)
+    return v, float(np.sum(ds / vm))
+
+
+def vertical_alignment(s, ground, max_grade=0.025, smooth_m=1500.0):
+    """Formation level that follows the ground but never exceeds max_grade: smooth the ground, then clamp the grade
+    in forward and backward passes and average them. Returns level (m); level - ground > 0 is fill (or viaduct),
+    < 0 is cut (or tunnel). A strategic profile, not a designed one."""
+    from scipy.ndimage import uniform_filter1d
+    step = np.median(np.diff(s)) if len(s) > 1 else 1.0
+    z = uniform_filter1d(np.asarray(ground, float), max(int(smooth_m / step), 1), mode="nearest")
+    ds = np.diff(s)
+    f, b = z.copy(), z.copy()
+    for i in range(1, len(s)):
+        f[i] = np.clip(f[i], f[i - 1] - max_grade * ds[i - 1], f[i - 1] + max_grade * ds[i - 1])
+    for i in range(len(s) - 2, -1, -1):
+        b[i] = np.clip(b[i], b[i + 1] - max_grade * ds[i], b[i + 1] + max_grade * ds[i])
+    lv = (f + b) / 2
+    for _ in range(3):   # averaging can break the limit slightly; re-clamp
+        for i in range(1, len(s)):
+            lv[i] = np.clip(lv[i], lv[i - 1] - max_grade * ds[i - 1], lv[i - 1] + max_grade * ds[i - 1])
+    return lv
+
+
+def structure_class(depth_m, soft=None, viaduct_fill_m=10.0, tunnel_cut_m=18.0):
+    """0 at grade/earthworks, 1 viaduct (fill above viaduct_fill_m, or any fill over soft ground such as bog or
+    floodplain), 2 tunnel (cut deeper than tunnel_cut_m). depth = level - ground."""
+    c = np.zeros(len(depth_m), int)
+    c[depth_m > viaduct_fill_m] = 1
+    if soft is not None:
+        c[np.asarray(soft, bool) & (depth_m > 0.5)] = 1
+    c[depth_m < -tunnel_cut_m] = 2
+    return c
+
+
+# ---------------------------------------------------------------- timetable: clockface transfers and delay propagation
+
+def transfer_wait(arr_min, dep_min, headway_min, min_connect=4.0):
+    """Wait (min) at a junction on a clockface timetable: next departure at least min_connect after arrival."""
+    w = (dep_min - arr_min - min_connect) % headway_min
+    return w + min_connect
+
+
+def delay_propagation(run_s, slack_s, p_delay=0.05, mean_delay_s=180.0, n=2000, seed=0):
+    """Monte Carlo of one train along consecutive sections: on each section a primary delay happens with probability
+    p_delay (exponential, mean mean_delay_s); recovery time slack_s per section absorbs delay. Returns arrays of
+    final delay (s) and the share of runs arriving within 5 min (punctuality, PPM-5)."""
+    rng = np.random.default_rng(seed)
+    d = np.zeros(n)
+    for r, sl in zip(run_s, slack_s):
+        hit = rng.random(n) < p_delay
+        d = np.maximum(d + np.where(hit, rng.exponential(mean_delay_s, n), 0.0) - sl, 0.0)
+    return d, float(np.mean(d <= 300))
+
+
+def section_utilisation(trains_per_hour, headway_min=3.0, buffer=1.25):
+    """UIC 406-style occupancy: trains x minimum headway x buffer / 60. Above ~0.75 on mixed lines is congested."""
+    return trains_per_hour * headway_min * buffer / 60.0

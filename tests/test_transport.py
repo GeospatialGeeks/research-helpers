@@ -24,3 +24,18 @@ def test_path_prefers_reuse():
 
 def test_logit():
     assert abs(tp.logit_share(60, 60) - 0.5) < 1e-12
+
+
+def test_alignment_tools():
+    import numpy as np
+    from research_helpers import transport as tp
+    # circle of radius 3000 m sampled every 50 m
+    th = np.arange(0, 1.0, 50 / 3000); x, y = 3000 * np.cos(th), 3000 * np.sin(th)
+    r = tp.curvature_radius(x, y, 50, 800)
+    assert abs(np.median(r[20:-20]) - 3000) < 150
+    assert abs(tp.curve_speed(tp.radius_for_speed(70.0)) - 70.0) < 1e-6
+    s = np.arange(0, 20001, 50.0); v, t = tp.speed_profile(s, np.full(len(s), 70.0))
+    assert v[0] == 0 and v[-1] == 0 and abs(t - (20000 / 70 + 70 / 0.6)) < 5
+    lv = tp.vertical_alignment(s, np.where(s > 10000, 200.0, 0.0), 0.02)
+    assert np.max(np.abs(np.diff(lv) / 50)) <= 0.02 + 1e-9
+    assert tp.transfer_wait(10, 12, 60) == 62 and tp.transfer_wait(10, 20, 60) == 10
