@@ -10,6 +10,7 @@ Checks (each only when its key is in expect):
   map_box       (x0, y0, x1, y1): the map area is not blank and not a single flat colour (map drawn)
   need_selection  the QGIS selection yellow is visible (a 'selected' step really shows it)
   no_selection  no QGIS selection yellow (#ffff00) left in the map area
+  empty         the map area must be blank (frames before any layer is added)
   min_ink       share of non-background pixels in the map area is at least this (something is visible)
   max_ink       ... at most this (not a cluttered or wholly filled frame)
   forbid_words  words that must not appear in any visible window text (checked by the caller from widget text,
@@ -40,7 +41,9 @@ def check(png, expect):
         x0, y0, x1, y1 = expect["map_box"]; m = im[y0:y1, x0:x1]
         bg = np.median(m.reshape(-1, 3), axis=0)
         ink = (np.abs(m - bg).sum(-1) > 40).mean()
-        if m.std() < 2: issues.append("map area is one flat colour: not drawn yet, or nothing visible")
+        if expect.get("empty"):                        # a frame before any layer: the map must be blank
+            if m.std() > 2: issues.append("map should be empty but shows something (a previous run's map?)")
+        elif m.std() < 2: issues.append("map area is one flat colour: not drawn yet, or nothing visible")
         if expect.get("min_ink") is not None and ink < expect["min_ink"]: issues.append(f"map nearly empty ({ink:.1%} ink)")
         if expect.get("max_ink") is not None and ink > expect["max_ink"]: issues.append(f"map crowded ({ink:.1%} ink)")
         if expect.get("need_selection"):
