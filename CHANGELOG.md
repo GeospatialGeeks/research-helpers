@@ -49,3 +49,6 @@ First release, generalised from the helpers of a PhD project on Earth observatio
   journal front matter, PNG figures, citations with any CSL style, page set-up without Microsoft Word.
 - `safeio`, `records`, `tables`, `spatial_cv`, `jobqueue`, `litreview` (ingest, screen, bibliometrics).
 - Command line `rh`; offline tests.
+
+## 2026-12-18
+- datastore: one local store for downloaded open data (fetch reuses stored or existing copies; index, dups, find).
