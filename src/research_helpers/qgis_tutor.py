@@ -445,9 +445,13 @@ class _Tutor:
     def frame_16x9(width=1280):
         """Size the main window (not maximised) so every grab, title bar included, is exactly 16:9 (1920 x 1080 at
         150 % scaling): films then fill the screen without side bars."""
+        import time
         mw = iface.mainWindow(); mw.showNormal()
+        for _ in range(5): QApplication.processEvents(); time.sleep(0.1)   # let hidden panels release their minimum size
         mw.setGeometry(0, 0, width, int(width * 9 / 16) - _Tutor.TITLE_H)
-        QApplication.processEvents()
+        for _ in range(5): QApplication.processEvents(); time.sleep(0.1)
+        if mw.height() != int(width * 9 / 16) - _Tutor.TITLE_H:
+            print("frame_16x9: window kept", mw.height(), "px; minimum", mw.minimumSizeHint().height(), "(hide tall panels)")
 
     @staticmethod
     def maximise():
