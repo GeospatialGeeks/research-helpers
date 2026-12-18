@@ -155,6 +155,9 @@ class _Tutor:
         from qgis.PyQt.QtWidgets import QAbstractItemView
         if isinstance(m, tuple) and len(m) == 2 and isinstance(m[0], QAbstractItemView):
             v, ix = m; r = v.visualRect(ix); vp = v.viewport()
+            txt = str(ix.data() or "")                     # a list row is wide: the target is its icon and text
+            if txt and r.width() > 200:
+                r = QRect(r.left(), r.top(), min(r.width(), v.fontMetrics().horizontalAdvance(txt) + 48), r.height())
             return QRect(vp.mapTo(target, r.topLeft()) if target.isAncestorOf(vp) else target.mapFromGlobal(vp.mapToGlobal(r.topLeft())), r.size())
         if isinstance(m, tuple) and len(m) == 2 and isinstance(m[0], QTabBar):
             bar, i = m; r = bar.tabRect(i); return QRect(bar.mapTo(target, r.topLeft()), r.size())
@@ -273,8 +276,10 @@ class _Tutor:
         p.drawPixmap(at, ov); p.setPen(QPen(QColor("#9a9a9a"), 1)); p.drawRect(QRect(at, ov.size() / dpr)); p.end()
         return base, (top, at + QPoint(0, h2))
 
-    def shot(self, name, target=None, marks=(), caption="", width=r"\linewidth", style="window"):
-        """style="window" (house style): the whole QGIS window with the target on top; "crop": the target alone."""
+    def shot(self, name, target=None, marks=(), caption="", width=r"\linewidth", style="window", film=False):
+        """style="window" (house style): the whole QGIS window with the target on top; "crop": the target alone.
+        film=True: a clean frame for research_helpers.retro_cursor: no markers drawn; the centre of each mark (in
+        picture pixels) is saved in the chapter's json as "points", where the animated cursor will click."""
         if isinstance(target, str):
             target = self.dock(target) or self.top(target)
         iface.messageBar().clearWidgets()            # a stale warning bar from an earlier step must not be in the picture
@@ -291,7 +296,7 @@ class _Tutor:
         dpr = pm.devicePixelRatio() or 1.0; self._dpr = dpr
         p = QPainter(pm); p.setRenderHint(QPainter.RenderHint.Antialiasing)
         f = QFont("Arial"); f.setBold(True); f.setPointSizeF(10); p.setFont(f)
-        missing = []
+        missing = []; points = []
         for n, m in enumerate(marks, 1):
             r = self._rect(target, m)
             if r is None:
@@ -299,6 +304,8 @@ class _Tutor:
             if not (isinstance(m, tuple) and len(m) == 2 and isinstance(m[0], (int, float))):
                 r = r.translated(origin)                     # widget marks move with their window; (x, y) are picture pixels
             r = r.adjusted(-4, -3, 4, 3)
+            points.append([round(r.center().x() * dpr), round(r.center().y() * dpr)])   # saved-PNG pixels
+            if film: continue
             p.setPen(QPen(RED, 3)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawRoundedRect(r, 6, 6)
             W, H = int(pm.width() / dpr), int(pm.height() / dpr)
             big = r.width() * r.height() > 0.08 * W * H
@@ -317,7 +324,8 @@ class _Tutor:
         else:
             self.s["parts"].append(line)
         self.s["shots"] = [r for r in self.s["shots"] if r["name"] != name]
-        self.s["shots"].append({"name": name, "caption": caption, "marks": len(marks), "missing": missing})
+        self.s["shots"].append({"name": name, "caption": caption, "marks": len(marks), "missing": missing, "points": points,
+                               "size": [pm.width(), pm.height()]})
         return missing
 
 
@@ -432,6 +440,14 @@ class _Tutor:
         from qgis.PyQt import sip
         w = window.findChild(QWidget, object_name) if window else None
         return sip.cast(w, cls) if w is not None else None
+
+    @staticmethod
+    def frame_16x9(width=1280):
+        """Size the main window (not maximised) so every grab, title bar included, is exactly 16:9 (1920 x 1080 at
+        150 % scaling): films then fill the screen without side bars."""
+        mw = iface.mainWindow(); mw.showNormal()
+        mw.setGeometry(0, 0, width, int(width * 9 / 16) - _Tutor.TITLE_H)
+        QApplication.processEvents()
 
     @staticmethod
     def maximise():

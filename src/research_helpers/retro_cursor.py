@@ -148,7 +148,9 @@ class Canvas:
             for x in range(int(x0), int(x1), 2 * self.s): d.point([(x, y0), (x, y1)], fill=INK)
             for y in range(int(y0), int(y1), 2 * self.s): d.point([(x0, y), (x1, y)], fill=INK)
         if typed: self.tooltip(d, (cur[0] + 18 * self.s, cur[1] + 22 * self.s), typed + "\u258c", self.fb)
-        if caption: self.tooltip(d, (24, self.H - 90 * self.s), caption, maxw=self.W * 0.62)
+        if caption:                                   # bottom left, unless the cursor works there: then bottom right
+            near = cur is not None and cur[0] < self.W * 0.65 and cur[1] > self.H * 0.55
+            self.tooltip(d, (self.W if near else 24, self.H - 90 * self.s), caption, maxw=self.W * 0.62)
         if note: self.note(d, *note)
         sp = self.arrow if kind == "arrow" else self.glass
         off = (0, 0) if kind == "arrow" else (-sp.width // 2, -sp.height // 2)
