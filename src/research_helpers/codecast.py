@@ -123,19 +123,31 @@ def _draw(cfg, typed, k, partial, res, cursor):
     _window(fig, 0.03, 0.06, 0.45, 0.87, cfg["title"])
     _window(fig, 0.50, 0.06, 0.47, 0.87, cfg["out_title"])
     lines = typed[:k] + ([partial] if partial is not None else [])
-    first = max(0, len(lines) - max_lines)
+    cw = font * 0.6 / (W / 100 * 72)                        # one monospace character, in figure width
+    maxc = max(20, int((0.468 - 0.065) / cw) - 1)           # characters that fit before the right pane
+    rows = []                                               # soft-wrap long lines: never cross into the result pane
+    for n, ln in enumerate(lines):
+        if ln is None: rows.append((None, None)); continue
+        row, used, num = [], 0, n + 1
+        for txt, col in ln:
+            while used + len(txt) > maxc:
+                cut = maxc - used; row.append((txt[:cut], col)); rows.append((num, row)); num = 0
+                txt = txt[cut:]; row, used = [("    ", col)], 4    # continuation indented, no line number
+            row.append((txt, col)); used += len(txt)
+        rows.append((num, row))
+    first = max(0, len(rows) - max_lines)
     lh = 0.80 / max_lines
-    shown = lines[first:]
-    for i, ln in enumerate(shown):
+    shown = rows[first:]
+    for i, (num, ln) in enumerate(shown):
         yy = 0.87 - i * lh
         if ln is None:
             fig.add_artist(plt.Line2D([0.065, 0.465], [yy - lh * 0.45] * 2, transform=fig.transFigure, color=T["edge"], lw=0.8))
             continue
-        fig.text(0.04, yy, f"{first + i + 1:>3}", fontsize=font, family="monospace", color=T["dim"], va="top")
+        if num: fig.text(0.04, yy, f"{num:>3}", fontsize=font, family="monospace", color=T["dim"], va="top")
         xx = 0.065
         for txt, col in ln:
             fig.text(xx, yy, txt, fontsize=font, family="monospace", color=col, va="top")
-            xx += len(txt) * font * 0.6 / (W / 100 * 72)
+            xx += len(txt) * cw
         if cursor and partial is not None and i == len(shown) - 1:
             fig.text(xx, yy, "\u258F", fontsize=font, family="monospace", color=T["cursor"], va="top")
     if res is not None:
