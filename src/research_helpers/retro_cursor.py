@@ -53,6 +53,29 @@ HOURGLASS = ["11111111111",
              " 121212121",
              "12121212121",
              "11111111111"]
+SR = 44100
+
+
+def _env(n, a=0.002, d=0.04):
+    t = np.arange(n) / SR; return np.minimum(t / a, 1) * np.exp(-t / d)
+
+
+def sound(kind, rng=np.random.default_rng(7)):
+    """Synthesised, not sampled: a ball-mouse click (two short noise bursts, press and release), a key tap, a dialog
+    chime (two soft sine partials, the open-window cue) and a done ding (a bell-like decaying chord)."""
+    if kind == "click":
+        n = int(0.012 * SR); b = rng.normal(0, 1, n) * _env(n, 0.0005, 0.003)
+        out = np.zeros(int(0.09 * SR)); out[:n] += 0.55 * b; out[int(0.07 * SR):int(0.07 * SR) + n] += 0.35 * b; return out
+    if kind == "key":
+        n = int(0.03 * SR); return 0.25 * rng.normal(0, 1, n) * _env(n, 0.0004, 0.004) + 0.1 * np.sin(2 * np.pi * 1800 * np.arange(n) / SR) * _env(n, 0.0004, 0.003)
+    t = np.arange(int(0.6 * SR)) / SR
+    if kind == "open":
+        return 0.18 * (np.sin(2 * np.pi * 660 * t) + 0.5 * np.sin(2 * np.pi * 990 * t)) * _env(len(t), 0.004, 0.12)
+    if kind == "done":
+        return 0.16 * sum(np.sin(2 * np.pi * f * t) / (i + 1) for i, f in enumerate((880, 1320, 1760, 2640))) * _env(len(t), 0.002, 0.25)
+    return np.zeros(1)
+
+
 TIP_BG, TIP_EDGE, INK, FACE, HI, SHADOW = (255, 255, 225), (0, 0, 0), (0, 0, 0), (192, 192, 192), (255, 255, 255), (128, 128, 128)
 
 
@@ -72,6 +95,7 @@ class Step:
     click: bool = False
     double: bool = False
     busy: float = 0.0
+    sound_open: bool = False      # a dialog opens with this step (chime)
     caption: str = ""
     note: tuple = None
     hold: float = 1.2
@@ -143,13 +167,17 @@ def _wrap(d, text, font, maxw):
     return out
 
 
-def render(steps, out, size=(1920, 1080), fps=24, scale=None, start=None, speed=900, ffmpeg="ffmpeg", crf=16):
+def render(steps, out, size=(1920, 1080), fps=24, scale=None, start=None, speed=900, ffmpeg="ffmpeg", crf=16, sounds=True):
     """Write the film. speed: cursor speed in output pixels per second (old mice were slow: 600-1000)."""
     scale = scale or max(1, round(size[0] / 960))
     C = Canvas(size, scale); W, H = size
     p = subprocess.Popen([ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
-                          "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
-    put = lambda im: p.stdin.write(np.asarray(im, dtype=np.uint8).tobytes())
+                          "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-pix_fmt", "yuv420p", out if not sounds else out.replace(".mp4", "_silent.mp4")], stdin=subprocess.PIPE)
+    nfr = [0]; events = []
+    def put(im):
+        p.stdin.write(np.asarray(im, dtype=np.uint8).tobytes()); nfr[0] += 1
+    ev = lambda kind: events.append((nfr[0] / fps, kind))
+    vid = out if not sounds else out.replace(".mp4", "_silent.mp4")
     cur = np.array(start or (W * 0.5, H * 0.5), float); per = max(1, round(fps / 12))      # cursor updates 12 times a second
     for st in steps:
         base, k, ox, oy = C.fit(st.image)
@@ -164,11 +192,23 @@ def render(steps, out, size=(1920, 1080), fps=24, scale=None, start=None, speed=
             if st.click or st.double:
                 box = (cur[0] - 14 * scale, cur[1] - 8 * scale, cur[0] + 40 * scale, cur[1] + 12 * scale)
                 for rep in range(2 if st.double else 1):
+                    ev("click")
                     for _ in range(per): put(C.frame(base, cur + (0, scale), click_box=box, caption=st.caption, note=st.note))
                     for _ in range(per): put(C.frame(base, cur, caption=st.caption, note=st.note))
             if st.type_text:
                 for j in range(1, len(st.type_text) + 1):
+                    ev("key")
                     for _ in range(max(1, fps // 14)): put(C.frame(base, cur, caption=st.caption, note=st.note, typed=st.type_text[:j]))
+        if st.sound_open: ev("open")
         for _ in range(int(st.busy * fps)): put(C.frame(base, cur, kind="glass", caption=st.caption, note=st.note))
+        if st.busy: ev("done")
         for _ in range(int(st.hold * fps)): put(C.frame(base, cur, caption=st.caption, note=st.note))
-    p.stdin.close(); p.wait(); return out
+    p.stdin.close(); p.wait()
+    if not sounds: return out
+    track = np.zeros(int((nfr[0] / fps + 1) * SR))
+    for t0, kind in events:
+        w = sound(kind); i = int(t0 * SR); track[i:i + len(w)] += w[:max(0, len(track) - i)]
+    pcm = (np.clip(track, -1, 1) * 32767).astype("<i2").tobytes()
+    a = subprocess.Popen([ffmpeg, "-y", "-loglevel", "error", "-i", out.replace(".mp4", "_silent.mp4"), "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-",
+                          "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", out], stdin=subprocess.PIPE)
+    a.communicate(pcm); import os; os.remove(out.replace(".mp4", "_silent.mp4")); return out
