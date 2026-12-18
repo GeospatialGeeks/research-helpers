@@ -110,3 +110,46 @@ def roads(pbf, crs, classes=ROAD_CLASSES, bbox=None):
     g["highway"] = g["highway"].str.replace("_link", "", regex=False)
     g = g[g["highway"].isin(classes)]
     return g.drop(columns=["other_tags"]).to_crs(crs)
+
+
+# ---------------------------------------------------------------- fast single-pass extraction (pyosmium)
+RAIL_KEYS = ("railway", "disused:railway", "abandoned:railway", "razed:railway", "construction:railway")
+
+
+def fast_extract(pbf, bbox=None):
+    """Railway lines, railway stations/halts and protected-area polygons from one .osm.pbf in a single streamed
+    pass with pyosmium (C++ reader, tag filter before geometry building, multipolygons assembled from relations).
+    Much faster than GDAL's OSM driver on large extracts because untagged objects are never turned into geometries.
+
+    Returns three GeoDataFrames in EPSG:4326: rail (id, railway, status-tags, gauge, service, usage), stations
+    (id, name, railway, station), protected (id, name, boundary, leisure, protect_class). bbox (W, S, E, N) clips.
+    """
+    import osmium, shapely.wkb, geopandas as gpd
+    from shapely.geometry import box
+    wkb = osmium.geom.WKBFactory(); rail, stn, prot = [], [], []
+    tf = osmium.filter.KeyFilter(*RAIL_KEYS, "boundary", "leisure")
+    fp = osmium.FileProcessor(str(pbf)).with_locations().with_areas(tf).with_filter(tf)
+    for o in fp:
+        t = o.tags
+        try:
+            if o.is_node():
+                if t.get("railway") in ("station", "halt") and t.get("station") not in ("subway", "light_rail", "monorail"):
+                    stn.append(dict(id=o.id, name=t.get("name:en") or t.get("name", ""), railway=t.get("railway"),
+                                    geometry=shapely.wkb.loads(wkb.create_point(o), hex=True)))
+            elif o.is_way():
+                k = next((k for k in RAIL_KEYS if k in t), None)
+                if k and (t.get(k) in ("rail", "narrow_gauge", "construction", "disused", "abandoned", "razed", "dismantled", "preserved") or k != "railway"):
+                    rail.append(dict(id=o.id, key=k, railway=t.get(k), gauge=t.get("gauge", ""), service=t.get("service", ""),
+                                     usage=t.get("usage", ""), name=t.get("name", ""),
+                                     geometry=shapely.wkb.loads(wkb.create_linestring(o), hex=True)))
+            elif o.is_area():
+                if t.get("boundary") in ("protected_area", "national_park") or t.get("leisure") == "nature_reserve":
+                    prot.append(dict(id=o.id, name=t.get("name:en") or t.get("name", ""), boundary=t.get("boundary", ""),
+                                     leisure=t.get("leisure", ""), protect_class=t.get("protect_class", ""),
+                                     geometry=shapely.wkb.loads(wkb.create_multipolygon(o), hex=True)))
+        except Exception:
+            continue                                   # broken geometry (missing nodes at extract edge): skip
+    out = [gpd.GeoDataFrame(x, geometry="geometry", crs=4326) if x else gpd.GeoDataFrame(geometry=[], crs=4326) for x in (rail, stn, prot)]
+    if bbox is not None:
+        b = box(*bbox); out = [g[g.intersects(b)] for g in out]
+    return tuple(out)
