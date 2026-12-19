@@ -56,7 +56,9 @@ class _Tutor:
     # ---------- finding widgets
     def dock(self, title):
         ds = iface.mainWindow().findChildren(QDockWidget); t = title.lower()
-        return (next((d for d in ds if d.windowTitle().lower() == t), None)          # exact title first: "Browser",
+        return (next((d for d in ds if d.objectName().lower() == t.replace(" ", "")), None)   # the real panel by object name
+                or next((d for d in ds if d.windowTitle().lower() == t and d.objectName()), None)  # a nameless twin may share the title
+                or next((d for d in ds if d.windowTitle().lower() == t), None)          # exact title first: "Browser",
                 or next((d for d in ds if d.windowTitle().lower().startswith(t) and d.isVisible()), None)   # not "Browser (2)"
                 or next((d for d in ds if d.windowTitle().lower().startswith(t) or d.objectName().lower().startswith(t)), None))
 
