@@ -53,6 +53,64 @@ HOURGLASS = ["11111111111",
              " 121212121",
              "12121212121",
              "11111111111"]
+# Pointer shapes as Windows 95/98 drew them. The hotspot is the arrow tip, else the centre.
+HAND = ["    11",
+        "   1221",
+        "   1221",
+        "   1221 11",
+        "   122112211",
+        "11 12212212211",
+        "1221222222221",
+        "1222222222221",
+        " 122222222221",
+        " 12222222221",
+        "  1222222221",
+        "  122222221",
+        "   12222221",
+        "   12222221"]
+FIST = ["",
+        "",
+        "",
+        "    11 11 11",
+        "   1221221221",
+        "   12222222211",
+        "  1122222222221",
+        " 12122222222221",
+        " 1222222222221",
+        "  122222222221",
+        "  12222222221",
+        "   122222221",
+        "   12222221",
+        "   12222221"]
+CROSS = ["       1",
+         "       1",
+         "       1",
+         "       1",
+         "       1",
+         "",
+         "11111 2 11111",
+         "",
+         "       1",
+         "       1",
+         "       1",
+         "       1",
+         "       1"]
+CROSS = [r.replace("2", " ") if i != 6 else "11111     11111" for i, r in enumerate(CROSS)]
+CROSS = [("  " + r) if i != 6 else r for i, r in enumerate(CROSS)]
+IBEAM = ["111 111",
+         "   1",
+         "   1",
+         "   1",
+         "   1",
+         "   1",
+         "   1",
+         "   1",
+         "   1",
+         "   1",
+         "   1",
+         "   1",
+         "111 111"]
+POINTERS = {"arrow": ARROW, "glass": HOURGLASS, "hand": HAND, "fist": FIST, "cross": CROSS, "ibeam": IBEAM}
 SR = 44100
 
 
@@ -61,6 +119,8 @@ def _env(n, a=0.002, d=0.04):
 
 
 def sound(kind, rng=np.random.default_rng(7)):
+    if kind == "tick":                                  # one notch of a mouse wheel
+        n = int(0.012 * SR); return 0.25 * rng.standard_normal(n) * _env(n, 0.0005, 0.003)
     """Synthesised, not sampled: a ball-mouse click (two short noise bursts, press and release), a key tap, a dialog
     chime (two soft sine partials, the open-window cue) and a done ding (a bell-like decaying chord)."""
     if kind == "click":
@@ -111,6 +171,11 @@ class Step:
     note: tuple = None
     hold: float = 1.2
     type_text: str = ""
+    pointer: str = "arrow"        # arrow, hand (pan tool), cross (identify, select, measure, digitise), ibeam (text)
+    badge: str = ""               # small sign beside a cross or arrow: "i" identify, "sel" select, "ruler" measure
+    zoom: tuple = None            # ("wheel" | "pinch", factor > 1 in, < 1 out): previous view scales about the cursor
+    pan_by: tuple = None          # drag the map with the hand: previous view slides by (dx, dy) in image pixels
+    prev_image: object = None     # the view before this step, when steps are rendered one segment at a time
 
 
 def _font(size, bold=False):
@@ -123,7 +188,8 @@ def _font(size, bold=False):
 class Canvas:
     def __init__(self, size, scale):
         self.W, self.H = size; self.s = scale
-        self.arrow = _sprite(ARROW, scale); self.glass = _sprite(HOURGLASS, scale)
+        self.sp = {k: _sprite(v, scale) for k, v in POINTERS.items()}
+        self.arrow, self.glass = self.sp["arrow"], self.sp["glass"]
         self.f = _font(int(13 * scale)); self.fb = _font(int(13 * scale), True)
 
     def fit(self, img):
@@ -152,7 +218,7 @@ class Canvas:
         d.text((x + 8, y + 4), term, font=self.fb, fill="white")
         for i, l in enumerate(lines): d.text((x + pad, y + 22 * self.s + pad + i * lh), l, font=self.f, fill=INK)
 
-    def frame(self, base, cur, kind="arrow", click_box=None, caption="", note=None, typed="", press=1.0, ripple=0, right=False, ghost=None):
+    def frame(self, base, cur, kind="arrow", click_box=None, caption="", note=None, typed="", press=1.0, ripple=0, right=False, ghost=None, badge="", fingers=0):
         im = base.copy(); d = ImageDraw.Draw(im)
         if ghost:                                     # dotted outline of the dragged item, carried under the arrow
             gw, gh = ghost; x0, y0 = cur[0] - 6 * self.s, cur[1] - 4 * self.s
@@ -178,12 +244,29 @@ class Canvas:
             near = cur is not None and cur[0] < self.W * 0.65 and cur[1] > self.H * 0.55
             self.tooltip(d, (self.W if near else 24, self.H - 90 * self.s), caption, maxw=self.W * 0.62)
         if note: self.note(d, *note)
-        sp = self.arrow if kind == "arrow" else self.glass
+        sp = self.sp.get(kind, self.arrow)
         if press != 1.0:                              # button travel: the arrow sinks (press) or springs (release)
             sp = sp.resize((max(1, round(sp.width * press)), max(1, round(sp.height * press))), Image.NEAREST)
             cur = (cur[0] + (2 * self.s if press < 1 else 0) * (1.6 if right else 1), cur[1] + (2 * self.s if press < 1 else 0))
         off = (0, 0) if kind == "arrow" else (-sp.width // 2, -sp.height // 2)
-        im.paste(sp, (int(cur[0] + off[0]), int(cur[1] + off[1])), sp); return im
+        im.paste(sp, (int(cur[0] + off[0]), int(cur[1] + off[1])), sp)
+        if badge:                                     # the tool's sign, bottom right of the pointer, as QGIS draws it
+            bx, by = int(cur[0] + 8 * self.s), int(cur[1] + 8 * self.s); d = ImageDraw.Draw(im)
+            if badge == "i":
+                d.rectangle([bx, by, bx + 8 * self.s, by + 10 * self.s], fill=HI, outline=INK)
+                d.text((bx + 2 * self.s, by - self.s), "i", font=self.fb, fill=(0, 0, 160))
+            elif badge == "sel":
+                for x in range(bx, bx + 12 * self.s, 2 * self.s): d.point([(x, by), (x, by + 9 * self.s)], fill=INK)
+                for y in range(by, by + 9 * self.s, 2 * self.s): d.point([(bx, y), (bx + 12 * self.s, y)], fill=INK)
+                d.rectangle([bx + 3 * self.s, by + 3 * self.s, bx + 9 * self.s, by + 6 * self.s], fill=(255, 230, 0))
+            elif badge == "ruler":
+                d.rectangle([bx, by + 2 * self.s, bx + 14 * self.s, by + 7 * self.s], fill=(255, 240, 160), outline=INK)
+                for x in range(bx + 2 * self.s, bx + 14 * self.s, 3 * self.s): d.line([(x, by + 2 * self.s), (x, by + 4 * self.s)], fill=INK)
+        if fingers:                                   # trackpad pinch: two fingertips either side of the pointer
+            for sgn in (-1, 1):
+                fx, fy = cur[0] + sgn * fingers, cur[1] + sgn * fingers * 0.35; r = 7 * self.s
+                ImageDraw.Draw(im).ellipse([fx - r, fy - r, fx + r, fy + r], outline=(0, 0, 128), width=self.s)
+        return im
 
 
 def _wrap(d, text, font, maxw):
@@ -210,19 +293,21 @@ def render(steps, out, size=(1920, 1080), fps=24, scale=None, start=None, speed=
     ev = lambda kind: events.append((nfr[0] / fps, kind))
     vid = out if not sounds else out.replace(".mp4", "_silent.mp4")
     cur = np.array(start or (W * 0.5, H * 0.5), float); per = max(1, round(fps / 12))      # cursor updates 12 times a second
+    prev = None
     for st in steps:
         base, k, ox, oy = C.fit(st.image)
+        PT = dict(kind=st.pointer, badge=st.badge); TX = dict(caption=st.caption, note=st.note)
         if st.to is not None:
             tgt = np.array((ox + st.to[0] * k, oy + st.to[1] * k))
             n = max(2, int(np.hypot(*(tgt - cur)) / speed * 12))
             for i in range(1, n + 1):
                 u = i / n; u = u * u * (3 - 2 * u)                                     # ease, then quantised to 12 steps/s
                 pos = np.round(cur + (tgt - cur) * u)
-                for _ in range(per): put(C.frame(base, pos, caption=st.caption, note=st.note))
+                for _ in range(per): put(C.frame(base, pos, **TX, **PT))
             cur = tgt
             if st.click or st.double:
                 box = (cur[0] - 14 * scale, cur[1] - 8 * scale, cur[0] + 40 * scale, cur[1] + 12 * scale)
-                kw = dict(caption=st.caption, note=st.note, right=st.right)
+                kw = dict(**TX, **PT, right=st.right)
                 for rep in range(2 if st.double else 1):
                     ev("rclick" if st.right else "click")
                     for _ in range(per): put(C.frame(base, cur, click_box=box, press=0.82, ripple=1, **kw))   # down
@@ -230,7 +315,7 @@ def render(steps, out, size=(1920, 1080), fps=24, scale=None, start=None, speed=
                     for _ in range(per): put(C.frame(base, cur, press=1.12, ripple=3, **kw))                  # up, spring
                     if not (st.double and rep == 0): put(C.frame(base, cur, **kw))                       # double: no pause between
             if st.drag_to is not None:                   # press, carry with the button down, release
-                kw = dict(caption=st.caption, note=st.note)
+                kw = dict(**TX, kind="fist" if st.pointer == "hand" else st.pointer, badge=st.badge)
                 ev("down")
                 for _ in range(per * 2): put(C.frame(base, cur, press=0.82, ripple=1, **kw))
                 tgt = np.array((ox + st.drag_to[0] * k, oy + st.drag_to[1] * k)); ghost = (90 * scale, 14 * scale)
@@ -244,11 +329,35 @@ def render(steps, out, size=(1920, 1080), fps=24, scale=None, start=None, speed=
             if st.type_text:
                 for j in range(1, len(st.type_text) + 1):
                     ev("key")
-                    for _ in range(max(1, fps // 14)): put(C.frame(base, cur, caption=st.caption, note=st.note, typed=st.type_text[:j]))
+                    for _ in range(max(1, fps // 14)): put(C.frame(base, cur, **TX, kind="ibeam", typed=st.type_text[:j]))
         if st.sound_open: ev("open")
-        for _ in range(int(st.busy * fps)): put(C.frame(base, cur, kind="glass", caption=st.caption, note=st.note))
+        for _ in range(int(st.busy * fps)): put(C.frame(base, cur, kind="glass", **TX))
         if st.busy: ev("done")
-        for _ in range(int(st.hold * fps)): put(C.frame(base, cur, caption=st.caption, note=st.note))
+        if st.prev_image is not None and prev is None: prev = C.fit(st.prev_image)[0]
+        if (st.pan_by or st.zoom) and prev is not None:
+            ctr = (int(cur[0]), int(cur[1]))
+            if st.pan_by:                                # hand closes, the old view slides with it, then the new one settles
+                dx, dy = st.pan_by[0] * k, st.pan_by[1] * k; ev("down"); n = 10
+                for i in range(1, n + 1):
+                    u = i / n; u = u * u * (3 - 2 * u); sh = Image.new("RGB", (W, H), "white")
+                    sh.paste(prev, (int(dx * u), int(dy * u)))
+                    if i % 3 == 1: ev("drag")
+                    for _ in range(per): put(C.frame(sh, (cur[0] + dx * u, cur[1] + dy * u), **TX, kind="fist"))
+                cur = np.array((cur[0] + dx, cur[1] + dy)); ev("up")
+            else:                                        # wheel notches or a two-finger pinch: scale about the pointer
+                how, f = st.zoom; n = 12
+                for i in range(1, n + 1):
+                    z = f ** (i / n); zw, zh = int(W * z), int(H * z)
+                    sc = prev.resize((zw, zh), Image.BILINEAR); fr = Image.new("RGB", (W, H), "white")
+                    fr.paste(sc, (int(ctr[0] - ctr[0] * z), int(ctr[1] - ctr[1] * z)))
+                    if how == "wheel" and i % 3 == 1: ev("tick")
+                    fing = int((20 + 30 * (i / n if f > 1 else 1 - i / n)) * scale) if how == "pinch" else 0
+                    for _ in range(per): put(C.frame(fr, cur, **TX, kind="arrow" if how == "pinch" else st.pointer, fingers=fing))
+            if st.zoom:                                  # tiles redraw sharp: the new view comes in over two frames
+                for a_ in (0.4, 0.75):
+                    for _ in range(per): put(C.frame(Image.blend(fr, base, a_), cur, **TX, **PT))
+        for _ in range(int(st.hold * fps)): put(C.frame(base, cur, **TX, **PT))
+        prev = base
     p.stdin.close(); p.wait()
     if not sounds: return out
     track = np.zeros(int((nfr[0] / fps + 1) * SR))
