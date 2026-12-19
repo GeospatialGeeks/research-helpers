@@ -66,6 +66,15 @@ def sound(kind, rng=np.random.default_rng(7)):
     if kind == "click":
         n = int(0.012 * SR); b = rng.normal(0, 1, n) * _env(n, 0.0005, 0.003)
         out = np.zeros(int(0.09 * SR)); out[:n] += 0.55 * b; out[int(0.07 * SR):int(0.07 * SR) + n] += 0.35 * b; return out
+    if kind == "rclick":                           # right button: duller, lower, a little longer travel
+        n = int(0.016 * SR); b = np.convolve(rng.normal(0, 1, n), np.ones(6) / 6, "same") * _env(n, 0.0008, 0.005)
+        out = np.zeros(int(0.11 * SR)); out[:n] += 0.7 * b; out[int(0.085 * SR):int(0.085 * SR) + n] += 0.4 * b; return out
+    if kind in ("down", "up"):                     # the two halves of a click, for press-and-hold (drag)
+        n = int(0.012 * SR); b = rng.normal(0, 1, n) * _env(n, 0.0005, 0.003)
+        return (0.55 if kind == "down" else 0.35) * b
+    if kind == "drag":                             # ball rolling on the mat while the button is held
+        n = int(0.25 * SR); x = np.convolve(rng.normal(0, 1, n), np.ones(40) / 40, "same")
+        return 0.12 * x * np.sin(np.pi * np.arange(n) / n)
     if kind == "key":
         n = int(0.03 * SR); return 0.25 * rng.normal(0, 1, n) * _env(n, 0.0004, 0.004) + 0.1 * np.sin(2 * np.pi * 1800 * np.arange(n) / SR) * _env(n, 0.0004, 0.003)
     t = np.arange(int(0.6 * SR)) / SR
@@ -94,6 +103,8 @@ class Step:
     to: tuple = None
     click: bool = False
     double: bool = False
+    right: bool = False           # right-click: different sound and press animation
+    drag_to: tuple = None         # press at `to`, carry to drag_to with the button held, release
     busy: float = 0.0
     sound_open: bool = False      # a dialog opens with this step (chime)
     caption: str = ""
@@ -141,8 +152,23 @@ class Canvas:
         d.text((x + 8, y + 4), term, font=self.fb, fill="white")
         for i, l in enumerate(lines): d.text((x + pad, y + 22 * self.s + pad + i * lh), l, font=self.f, fill=INK)
 
-    def frame(self, base, cur, kind="arrow", click_box=None, caption="", note=None, typed=""):
+    def frame(self, base, cur, kind="arrow", click_box=None, caption="", note=None, typed="", press=1.0, ripple=0, right=False, ghost=None):
         im = base.copy(); d = ImageDraw.Draw(im)
+        if ghost:                                     # dotted outline of the dragged item, carried under the arrow
+            gw, gh = ghost; x0, y0 = cur[0] - 6 * self.s, cur[1] - 4 * self.s
+            for x in range(int(x0), int(x0 + gw), 2 * self.s): d.point([(x, y0), (x, y0 + gh)], fill=INK)
+            for y in range(int(y0), int(y0 + gh), 2 * self.s): d.point([(x0, y), (x0 + gw, y)], fill=INK)
+        if ripple:                                    # pixel ripple from the tip: square for left, quarter arcs to the right for right
+            r = ripple * 6 * self.s; x, y = cur
+            if not right:
+                for k in range(0, int(2 * r), 2 * self.s):
+                    for px, py in ((x - r + k, y - r), (x - r + k, y + r), (x - r, y - r + k), (x + r, y - r + k)):
+                        d.rectangle([px, py, px + self.s - 1, py + self.s - 1], fill=INK)
+            else:
+                for a in range(-60, 61, 12):
+                    import math
+                    px, py = x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a))
+                    d.rectangle([px, py, px + self.s, py + self.s], fill=(0, 0, 128))
         if click_box:                                 # dotted focus rectangle, the classic click
             x0, y0, x1, y1 = click_box
             for x in range(int(x0), int(x1), 2 * self.s): d.point([(x, y0), (x, y1)], fill=INK)
@@ -153,6 +179,9 @@ class Canvas:
             self.tooltip(d, (self.W if near else 24, self.H - 90 * self.s), caption, maxw=self.W * 0.62)
         if note: self.note(d, *note)
         sp = self.arrow if kind == "arrow" else self.glass
+        if press != 1.0:                              # button travel: the arrow sinks (press) or springs (release)
+            sp = sp.resize((max(1, round(sp.width * press)), max(1, round(sp.height * press))), Image.NEAREST)
+            cur = (cur[0] + (2 * self.s if press < 1 else 0) * (1.6 if right else 1), cur[1] + (2 * self.s if press < 1 else 0))
         off = (0, 0) if kind == "arrow" else (-sp.width // 2, -sp.height // 2)
         im.paste(sp, (int(cur[0] + off[0]), int(cur[1] + off[1])), sp); return im
 
@@ -193,10 +222,25 @@ def render(steps, out, size=(1920, 1080), fps=24, scale=None, start=None, speed=
             cur = tgt
             if st.click or st.double:
                 box = (cur[0] - 14 * scale, cur[1] - 8 * scale, cur[0] + 40 * scale, cur[1] + 12 * scale)
+                kw = dict(caption=st.caption, note=st.note, right=st.right)
                 for rep in range(2 if st.double else 1):
-                    ev("click")
-                    for _ in range(per): put(C.frame(base, cur + (0, scale), click_box=box, caption=st.caption, note=st.note))
-                    for _ in range(per): put(C.frame(base, cur, caption=st.caption, note=st.note))
+                    ev("rclick" if st.right else "click")
+                    for _ in range(per): put(C.frame(base, cur, click_box=box, press=0.82, ripple=1, **kw))   # down
+                    for _ in range(per): put(C.frame(base, cur, click_box=box, press=0.82, ripple=2, **kw))
+                    for _ in range(per): put(C.frame(base, cur, press=1.12, ripple=3, **kw))                  # up, spring
+                    if not (st.double and rep == 0): put(C.frame(base, cur, **kw))                       # double: no pause between
+            if st.drag_to is not None:                   # press, carry with the button down, release
+                kw = dict(caption=st.caption, note=st.note)
+                ev("down")
+                for _ in range(per * 2): put(C.frame(base, cur, press=0.82, ripple=1, **kw))
+                tgt = np.array((ox + st.drag_to[0] * k, oy + st.drag_to[1] * k)); ghost = (90 * scale, 14 * scale)
+                n = max(3, int(np.hypot(*(tgt - cur)) / (speed * 0.7) * 12))
+                for i in range(1, n + 1):
+                    if i % 3 == 1: ev("drag")
+                    u = i / n; u = u * u * (3 - 2 * u); pos = np.round(cur + (tgt - cur) * u)
+                    for _ in range(per): put(C.frame(base, pos, press=0.88, ghost=ghost, **kw))
+                cur = tgt; ev("up")
+                for _ in range(per): put(C.frame(base, cur, press=1.12, ripple=3, **kw))
             if st.type_text:
                 for j in range(1, len(st.type_text) + 1):
                     ev("key")
