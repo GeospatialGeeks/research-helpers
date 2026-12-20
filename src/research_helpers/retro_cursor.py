@@ -176,6 +176,7 @@ class Step:
     zoom: tuple = None            # ("wheel" | "pinch", factor > 1 in, < 1 out): previous view scales about the cursor
     pan_by: tuple = None          # drag the map with the hand: previous view slides by (dx, dy) in image pixels
     prev_image: object = None     # the view before this step, when steps are rendered one segment at a time
+    box: tuple = None             # (x0, y0, x1, y1) image pixels: only this area (the map) zooms or pans; panels stay
 
 
 def _font(size, bold=False):
@@ -297,13 +298,15 @@ def render(steps, out, size=(1920, 1080), fps=24, scale=None, start=None, speed=
     for st in steps:
         base, k, ox, oy = C.fit(st.image)
         PT = dict(kind=st.pointer, badge=st.badge); TX = dict(caption=st.caption, note=st.note)
+        if st.prev_image is not None and prev is None: prev = C.fit(st.prev_image)[0]
+        view = (st.zoom or st.pan_by) and prev is not None   # a map move: travel over the old view, then move it
         if st.to is not None:
             tgt = np.array((ox + st.to[0] * k, oy + st.to[1] * k))
             n = max(2, int(np.hypot(*(tgt - cur)) / speed * 12))
             for i in range(1, n + 1):
                 u = i / n; u = u * u * (3 - 2 * u)                                     # ease, then quantised to 12 steps/s
                 pos = np.round(cur + (tgt - cur) * u)
-                for _ in range(per): put(C.frame(base, pos, **TX, **PT))
+                for _ in range(per): put(C.frame(prev if view else base, pos, **TX, **PT))
             cur = tgt
             if st.click or st.double:
                 box = (cur[0] - 14 * scale, cur[1] - 8 * scale, cur[0] + 40 * scale, cur[1] + 12 * scale)
@@ -336,25 +339,33 @@ def render(steps, out, size=(1920, 1080), fps=24, scale=None, start=None, speed=
         if st.prev_image is not None and prev is None: prev = C.fit(st.prev_image)[0]
         if (st.pan_by or st.zoom) and prev is not None:
             ctr = (int(cur[0]), int(cur[1]))
+            if st.box:                                   # the map area in canvas pixels
+                bx = (int(ox + st.box[0] * k), int(oy + st.box[1] * k), int(ox + st.box[2] * k), int(oy + st.box[3] * k))
+            else: bx = (0, 0, W, H)
+            area = prev.crop(bx); aw, ah = area.size
+
+            def inside(img):                             # the transformed map, framed by the unchanged window
+                f_ = prev.copy(); f_.paste(img, bx[:2]); return f_
             if st.pan_by:                                # hand closes, the old view slides with it, then the new one settles
-                dx, dy = st.pan_by[0] * k, st.pan_by[1] * k; ev("down"); n = 10
+                dx, dy = st.pan_by[0] * k, st.pan_by[1] * k; ev("down"); n = 14
                 for i in range(1, n + 1):
-                    u = i / n; u = u * u * (3 - 2 * u); sh = Image.new("RGB", (W, H), "white")
-                    sh.paste(prev, (int(dx * u), int(dy * u)))
+                    u = i / n; u = u * u * (3 - 2 * u); sh = Image.new("RGB", (aw, ah), (245, 243, 238))
+                    sh.paste(area, (int(dx * u), int(dy * u)))
                     if i % 3 == 1: ev("drag")
-                    for _ in range(per): put(C.frame(sh, (cur[0] + dx * u, cur[1] + dy * u), **TX, kind="fist"))
-                cur = np.array((cur[0] + dx, cur[1] + dy)); ev("up")
+                    for _ in range(per): put(C.frame(inside(sh), (cur[0] + dx * u, cur[1] + dy * u), **TX, kind="fist"))
+                cur = np.array((cur[0] + dx, cur[1] + dy)); ev("up"); fr = inside(sh)
             else:                                        # wheel notches or a two-finger pinch: scale about the pointer
-                how, f = st.zoom; n = 12
+                how, f = st.zoom; f = float(np.clip(f, 1 / 6, 6)); n = max(10, int(4 * abs(np.log2(f)) + 8))
+                cx, cy = ctr[0] - bx[0], ctr[1] - bx[1]
                 for i in range(1, n + 1):
-                    z = f ** (i / n); zw, zh = int(W * z), int(H * z)
-                    sc = prev.resize((zw, zh), Image.BILINEAR); fr = Image.new("RGB", (W, H), "white")
-                    fr.paste(sc, (int(ctr[0] - ctr[0] * z), int(ctr[1] - ctr[1] * z)))
-                    if how == "wheel" and i % 3 == 1: ev("tick")
+                    z = f ** (i / n); zw, zh = max(1, int(aw * z)), max(1, int(ah * z))
+                    sc = area.resize((zw, zh), Image.BILINEAR); a2 = Image.new("RGB", (aw, ah), (245, 243, 238))
+                    a2.paste(sc, (int(cx - cx * z), int(cy - cy * z))); fr = inside(a2)
+                    if how == "wheel" and i % 2 == 1: ev("tick")
                     fing = int((20 + 30 * (i / n if f > 1 else 1 - i / n)) * scale) if how == "pinch" else 0
                     for _ in range(per): put(C.frame(fr, cur, **TX, kind="arrow" if how == "pinch" else st.pointer, fingers=fing))
-            if st.zoom:                                  # tiles redraw sharp: the new view comes in over two frames
-                for a_ in (0.4, 0.75):
+            if st.zoom or st.pan_by:                     # tiles redraw sharp: the new view comes in over a few frames
+                for a_ in (0.25, 0.5, 0.75):
                     for _ in range(per): put(C.frame(Image.blend(fr, base, a_), cur, **TX, **PT))
         for _ in range(int(st.hold * fps)): put(C.frame(base, cur, **TX, **PT))
         prev = base
