@@ -121,7 +121,8 @@ def fast_extract(pbf, bbox=None):
     pass with pyosmium (C++ reader, tag filter before geometry building, multipolygons assembled from relations).
     Much faster than GDAL's OSM driver on large extracts because untagged objects are never turned into geometries.
 
-    Returns three GeoDataFrames in EPSG:4326: rail (id, railway, status-tags, gauge, service, usage), stations
+    Returns three GeoDataFrames in EPSG:4326: rail (id, railway, status-tags, gauge, service, usage, electrified,
+    voltage, tracks, maxspeed), stations
     (id, name, railway, station), protected (id, name, boundary, leisure, protect_class). bbox (W, S, E, N) clips.
     """
     import osmium, shapely.wkb, geopandas as gpd
@@ -141,6 +142,8 @@ def fast_extract(pbf, bbox=None):
                 if k and (t.get(k) in ("rail", "narrow_gauge", "construction", "disused", "abandoned", "razed", "dismantled", "preserved") or k != "railway"):
                     rail.append(dict(id=o.id, key=k, railway=t.get(k), gauge=t.get("gauge", ""), service=t.get("service", ""),
                                      usage=t.get("usage", ""), name=t.get("name", ""),
+                                     electrified=t.get("electrified", ""), voltage=t.get("voltage", ""),
+                                     tracks=t.get("tracks", ""), maxspeed=t.get("maxspeed", ""),
                                      geometry=shapely.wkb.loads(wkb.create_linestring(o), hex=True)))
             elif o.is_area():
                 if t.get("boundary") in ("protected_area", "national_park") or t.get("leisure") == "nature_reserve":
