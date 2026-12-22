@@ -1,0 +1,49 @@
+\chapter{Carbon: running, building, paying back}
+\label{ch:carbon}
+\goal{Compute the train's CO$_2$ per passenger-km from the grid, compare it with cars, and find the years to repay construction.}
+
+\section{The train's CO$_2$ per passenger-km}
+\begin{align*}
+e_{\text{train}} &= \frac{E_{\text{seat}}}{\lambda}\times I_{\text{grid}} \why{kWh per seat-km, seats filled, g CO$_2$ per kWh}
+\end{align*}
+\paragraph{Worked example (South Asia, today's grid).} $E_{\text{seat}}=0.0325\unit{kWh}$, load $\lambda=0.70$,
+India's grid $I=670\unit{g/kWh}$ (Ember 2025):
+\begin{align*}
+e &= \frac{0.0325}{0.70}\times670 = 0.04643\times670 = 31.1\unit{g/pkm}
+\end{align*}
+On a 2040s grid at 100 g/kWh: $0.04643\times100=4.6\unit{g/pkm}$. Ireland, 257 g/kWh, $E=0.0375$, $\lambda=0.45$:
+$0.0833\times257=21.4\unit{g/pkm}$ (\texttt{transport.train\_g\_pkm}).
+
+\section{When does a car match the train?}
+\begin{align*}
+e_{\text{EV}} &= E_{\text{car}}\,(1+\ell)\,I \why{kWh per km, charging loss $\ell=12\,\%$}\\
+\frac{e_{\text{car}}}{N} &= e_{\text{train}} \Rightarrow N^\ast = \frac{e_{\text{car}}}{e_{\text{train}}} \why{people per car to tie}
+\end{align*}
+\paragraph{Worked example.} South Asia: $e_{\text{EV}}=0.15\times1.12\times670=112.6\unit{g/km}$, so
+$N^\ast=112.6/31.1=3.6$ people; a petrol car at 150 g/km: $150/31.1=4.8$ people. Ireland: $e_{\text{EV}}=0.17\times1.12\times257=48.9$,
+$N^\ast=48.9/21.4=2.3$; petrol 165 g/km: $165/21.4=7.7$.
+(\texttt{transport.ev\_g\_vkm}, \texttt{breakeven\_occupancy}.)
+
+\section{CO$_2$ saved a year}
+\begin{align*}
+S &= \sum_m \text{PKM}_{m\to\text{new}}\,e_m \;-\; \text{PKM}_{\text{new}}\,(1+\iota)\,e_{\text{train}} \why{what the switchers stop emitting, minus the train; $\iota$ = induced trips}
+\end{align*}
+with $e_{\text{car}}=(\text{g per car-km})/(\text{people per car})$, bus 25--40, old train 15--30, plane 110--150 g/pkm.
+Induced trips $\iota\sim U(0,20\,\%)$ add emissions but save nothing.
+
+\section{Building carbon and payback}
+\begin{align*}
+B &= \sum_{\text{structure}} L_s\,c_s \why{km of each structure times kt CO$_2$ per km}\\
+\text{payback} &= B/S
+\end{align*}
+\paragraph{Worked example (middle values).} Open line $3622-80-21.3-164=3{,}356.7\unit{km}$ at 6 kt/km; viaduct
+$164+21.3=185.3\unit{km}$ at 15 kt/km; tunnel 80 km at 27.5 kt/km:
+\begin{align*}
+B &= 3356.7\times6 + 185.3\times15 + 80\times27.5\\
+&= 20{,}140 + 2{,}780 + 2{,}200 = 25{,}120\unit{kt} \approx 25\unit{Mt}\\
+\text{payback (clean grid)} &= 25.4/1.96 \approx 13\unit{years} \why{medians of 2,000 runs}\\
+\text{payback (cautious)} &= 25.4/0.98 \approx 26\unit{years}
+\end{align*}
+Ranges: open 4--8, viaduct 10--20, tunnel 20--35 kt/km, bracketing published life-cycle studies (California HSR:
+about 2.4 Mt for San Francisco--Anaheim, 80\,\% from materials). Ireland instead builds $B$ from material quantities
+(concrete, steel, copper), which South Asia should adopt (\texttt{transport.build\_co2\_t}, \texttt{payback\_years}).

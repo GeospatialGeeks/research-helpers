@@ -1,0 +1,24 @@
+\chapter{People near stations}
+\label{ch:people}
+\goal{Count people within a distance of each station without losing or inventing anyone when grids change.}
+
+\section{Resampling a population grid}
+Population is a \emph{count} per cell, not a density. When cells are merged, counts must be added, never averaged:
+\begin{align*}
+P_{\text{big}} &= \sum_{i\in\text{block}} P_i \why{sum the small cells inside the big one}\\
+\sum P_{\text{big}} &= \sum P_i \why{the total is unchanged}
+\end{align*}
+Example: four 1 km cells with 1,200, 800, 0 and 4,000 people make one 2 km cell of $6{,}000$; an average would wrongly give $1{,}500$.
+The South Asia line uses GHS-POP 2025 (1 km) summed to 2 km; Ireland uses GHS-POP 2020 at 100 m warped with ``sum''.
+
+\section{People within a radius}
+\begin{align*}
+P_s &= \sum_{i:\ \|x_i - x_s\|\le R} P_i \why{cells whose centre is within $R$ of the station}
+\end{align*}
+With $R=10\unit{km}$ and overlapping stations, a cell near two stations is counted for each (``within 10 km of a station'');
+the line total takes each cell once (union of discs). Result: 81.2 million people within 10 km of the 23 stations.
+A cell-centre test can be off by up to half a cell diagonal ($0.5\times2\sqrt2=1.4\unit{km}$ at 2 km cells) at the edge.
+
+\section{Nearest station (catchments)}
+Each person is assigned to the nearest station by a k-d tree query; the straight distance is turned into a road
+distance with a detour factor $1.3$: $d_{\text{road}} = 1.3\,d_{\text{straight}}$ (\texttt{transport.nearest\_assign}).

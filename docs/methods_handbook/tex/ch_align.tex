@@ -1,0 +1,32 @@
+\chapter{Finding a route: least-cost paths}
+\label{ch:align}
+\goal{Understand how a new alignment is drawn across the land by Dijkstra's algorithm on a cost grid.}
+
+\section{The cost surface}
+Each grid cell gets a cost of crossing it:
+\begin{align*}
+c &= w_t + c_{\text{class}}\,\Big(1 + \big(s/s_0\big)^2\Big)\prod_j m_j \why{time weight, land-cover cost, slope penalty, multipliers}
+\end{align*}
+then raised to floors (for example protected areas) and lowered where existing railway land can be reused.
+Steep slope $s$ costs more than in proportion because it forces tunnels and loops.
+
+\section{Dijkstra's algorithm}
+\paragraph{The idea.} Grow a frontier from the start, always settling the cheapest unsettled cell next; the first time
+the goal is settled, its cost is the cheapest possible.
+\begin{enumerate}
+\item Set $C(\text{start})=0$, all others $\infty$; put start in a priority queue.
+\item Take the cell $u$ with the smallest $C(u)$. For each of its 8 neighbours $w$, the step cost is
+$\tfrac12(c_u+c_w)\times\ell$, with $\ell=1$ side-on and $\sqrt2$ diagonal.
+\item If $C(u)+\text{step} < C(w)$, set $C(w)$ to it and remember $u$ as $w$'s parent.
+\item Repeat until the goal is taken; follow parents back to get the path.
+\end{enumerate}
+\paragraph{Worked example (3$\times$3).} Costs by row (top to bottom): $1,1,9\ /\ 1,9,1\ /\ 9,1,1$; from the top-left
+corner $A$ to the bottom-right corner $B$.
+\begin{align*}
+\text{straight diagonal through the centre 9: } & \tfrac12(1+9)\sqrt2 + \tfrac12(9+1)\sqrt2 = 7.07+7.07 = 14.14\\
+\text{down, diagonal, right: } & \tfrac12(1+1) + \tfrac12(1+1)\sqrt2 + \tfrac12(1+1) = 1+1.414+1 = 3.41\\
+\text{right, diagonal, down: } & \tfrac12(1+1) + \tfrac12(1+1)\sqrt2 + \tfrac12(1+1) = 3.41
+\end{align*}
+Dijkstra checks all of these in order of cost and returns the cheapest: 3.41, one of the two paths round the centre (a tie, broken by queue order). On the real
+grid the same rule avoids water bodies, steep slopes and dense towns unless reusing an existing corridor is cheaper.
+(\texttt{transport.cost\_surface}, \texttt{least\_cost\_path}.)

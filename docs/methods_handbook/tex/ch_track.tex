@@ -1,0 +1,63 @@
+\chapter{Track geometry: curves and gradients}
+\label{ch:track}
+\goal{Derive the speed a curve allows, the radius a speed needs, and the gradient limits used in the mountains.}
+
+\section{Speed on a curve}
+\paragraph{The idea.} In a curve a train needs a sideways (centripetal) force. Tilting the track (\emph{cant}) lets
+gravity supply part of it; the rest is felt by passengers as \emph{cant deficiency}. Both have comfort limits.
+
+\paragraph{Symbols.} $v$ speed (m/s), $r$ radius (m), $g=9.81\unit{m/s^2}$, $E$ cant (mm), $D$ cant deficiency (mm),
+$G$ distance between rail heads, about $1{,}500\unit{mm}$ for standard gauge.
+
+\paragraph{Derivation.}
+\begin{align*}
+a_c &= \frac{v^2}{r} \why{centripetal acceleration needed}\\
+a_{\text{cant}} &\approx g\,\frac{E}{G} \why{tilt angle $\approx E/G$ for small angles; gravity's sideways part}\\
+a_c - a_{\text{cant}} &= g\,\frac{D}{G} \why{the unbalanced part, felt as deficiency}\\
+\frac{v^2}{r} &= g\,\frac{E+D}{G} \why{add the two}\\
+v &= \sqrt{\frac{g\,r\,(E+D)}{G}} \why{solve for $v$}\\
+r &= \frac{G\,v^2}{g\,(E+D)} \why{or solve for $r$}
+\end{align*}
+
+\paragraph{Worked example: the Khyber climb.} The 30 m alignment reached a smallest radius of $r=2{,}986\unit{m}$
+(\texttt{mountain\_\ldots\_summary.csv}); with $E=150$, $D=100$, $G=1{,}500$:
+\begin{align*}
+\frac{E+D}{G} &= \frac{250}{1500} = 0.16667\\
+v^2 &= 9.81\times2986\times0.16667 = 4{,}882\unit{m^2/s^2}\\
+v &= 69.9\unit{m/s} = 69.9\times3.6 = 251\unit{km/h}
+\end{align*}
+And the radius for $350\unit{km/h}$ on the plains:
+\begin{align*}
+v &= 350/3.6 = 97.22\unit{m/s}\\
+r &= \frac{1500\times97.22^2}{9.81\times250} = \frac{1500\times9452}{2452.5} = 5{,}781\unit{m}
+\end{align*}
+So plains curves must be close to 6 km in radius; existing corridors with tighter bends need easing or a new strip.
+\paragraph{Code.} \texttt{transport.curve\_speed}, \texttt{transport.radius\_for\_speed}.
+
+\section{Gradients}
+\paragraph{The idea.} Grade $i$ is rise over run. A heavier grade shortens tunnels but costs speed, energy and
+braking margin. High-speed lines for passengers alone accept up to $3.5\,\%$; the plan keeps $2.5\,\%$ so freight-capable
+locomotives and fully loaded trains can still use it.
+\begin{align*}
+i &= \frac{\Delta z}{\Delta s}\why{rise over horizontal run}\\
+\Delta s_{\min} &= \frac{\Delta z}{i_{\max}} \why{shortest run that can lose a height $\Delta z$}
+\end{align*}
+\paragraph{Worked example.} From the Kabul plateau (top of rail $1{,}860\unit{m}$) down to the Peshawar end ($327\unit{m}$):
+\begin{align*}
+\Delta z &= 1860-327 = 1{,}533\unit{m}\\
+\Delta s_{\min} &= 1533/0.025 = 61{,}320\unit{m} = 61\unit{km}
+\end{align*}
+The valley floor drops faster than that in places, so the line must lengthen (loops along the valley sides) or go
+under the ground: hence 80 km of tunnel in a 248 km section.
+
+\paragraph{Smoothing the profile.} The track level follows the ground but may never be steeper than $i_{\max}$:
+\begin{align*}
+\bar z_k &= \text{mean of ground heights within } \pm 750\unit{m} \why{running mean over 1.5 km}\\
+f_k &= \operatorname{clip}\big(\bar z_k,\ f_{k-1}-i_{\max}\Delta s,\ f_{k-1}+i_{\max}\Delta s\big) \why{forward pass, $k=1,2,\ldots$}\\
+b_k &= \operatorname{clip}\big(\bar z_k,\ b_{k+1}-i_{\max}\Delta s,\ b_{k+1}+i_{\max}\Delta s\big) \why{backward pass, $k=\ldots,2,1$}\\
+\ell_k &= \tfrac12(f_k+b_k) \why{average the two, so neither end is favoured}\\
+\ell_k &\leftarrow \operatorname{clip}\big(\ell_k,\ \ell_{k-1}-i_{\max}\Delta s,\ \ell_{k-1}+i_{\max}\Delta s\big) \why{re-clamp three times: averaging can break the limit}
+\end{align*}
+The depth $\delta_k=\ell_k-z_k$ classes each step: $\delta>10\unit{m}$ (or any fill over bog or floodplain) is a viaduct,
+$\delta<-18\unit{m}$ a tunnel, the rest earthworks at grade (\texttt{transport.vertical\_alignment}, \texttt{structure\_class}).
+This is a strategic profile, not a designed one.

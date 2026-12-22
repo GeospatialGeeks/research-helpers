@@ -1,0 +1,44 @@
+\chapter{Calibration and uncertainty}
+\label{ch:calib}
+\goal{Fix the unknown numbers from real data, solve for them by bisection, and carry the uncertainty through 2,000 runs.}
+
+\section{The trip rate $r$}
+\paragraph{The idea.} We know how much rail travel the three countries make in total (World Bank, passenger-km). Assume
+a share $\varphi$ of it is between our station towns, and choose $r$ so the model's rail passenger-km match.
+\begin{align*}
+\sum_{ij} r\,\frac{P_iP_j}{d_{ij}^\gamma}\,s_{\text{rail},ij}\,d_{ij} &= \varphi\,\text{PKM}_{\text{national}} \why{model rail pkm = observed share}\\
+r &= \frac{\varphi\,\text{PKM}_{\text{national}}}{\sum_{ij} \frac{P_iP_j}{d_{ij}^\gamma}\, s_{\text{rail},ij}\, d_{ij}} \why{solve: $r$ is a plain factor}
+\end{align*}
+National rail passenger-km: India $1{,}050{,}738$ million (World Bank, 2020 entry, before the COVID fall), Pakistan
+$24{,}903$ million (2018), Bangladesh $10{,}040$ million (2016): $1{,}085.7$ billion in all. $\varphi\sim U(4\,\%,12\,\%)$.
+
+\section{The new train's constant $k$: solved by bisection}
+\paragraph{The idea.} In China, new high-speed lines cut air travel on routes under 1,000 km by 27--45\,\%. We pick a
+target $\tau$ in that range in each run and find the $k$ that makes our model reproduce it. Air loss falls as $k$ rises
+(a bigger penalty, fewer switchers), so one root exists and halving the interval finds it.
+\begin{align*}
+g(k) &= \text{air loss}(k) - \tau \why{we want $g(k)=0$}\\
+&\text{start } [k_{\text{lo}},k_{\text{hi}}]=[-3,\,6],\ g(k_{\text{lo}})>0>g(k_{\text{hi}})\\
+k_{\text{mid}} &= \tfrac12(k_{\text{lo}}+k_{\text{hi}}) \why{halve}\\
+&\text{if } g(k_{\text{mid}})>0:\ k_{\text{lo}}\leftarrow k_{\text{mid}},\ \text{else } k_{\text{hi}}\leftarrow k_{\text{mid}}\\
+\text{after } n \text{ steps: } & |k-k^\ast| \le \frac{9}{2^n} \why{40 steps: $9/2^{40}\approx8\times10^{-12}$}
+\end{align*}
+\paragraph{Worked example (first steps, $\tau=0.36$).} $k_{\text{mid}}=1.5$: air loss small, below 0.36, so $k_{\text{hi}}=1.5$.
+$k_{\text{mid}}=-0.75$: loss large, so $k_{\text{lo}}=-0.75$. $k_{\text{mid}}=0.375$: loss just above 0.36, so $k_{\text{lo}}=0.375$; and so on
+to $k\approx0.41$, the median found over 2,000 runs (10--90\,\%: 0.23--0.60).
+
+\section{Monte Carlo}
+Every uncertain input is drawn from a uniform range, the model is run, and the outputs are stored; 2,000 runs.
+\begin{align*}
+X^{(n)} &= f\big(\theta^{(n)}\big),\quad \theta^{(n)}_j\sim U(a_j,b_j),\ n=1..2000\\
+\text{median} &= X_{(1000)} \text{ of the sorted runs};\quad p_{10}=X_{(200)},\ p_{90}=X_{(1800)}
+\end{align*}
+The film shows medians; the caption gives the 10--90\,\% range (``8 in 10 runs fall between \ldots'').
+
+\section{The outside view}
+Across rail projects, actual traffic averaged about 51\,\% below forecast (Flyvbjerg et al.). Our model is a forecast
+like any other, so the film also shows a cautious case:
+\begin{align*}
+T_{\text{cautious}} &= (1-0.5)\,T \why{reference-class shortfall}\\
+\text{payback}_{\text{cautious}} &= \frac{B}{(1-0.5)\,S} = 2\times\text{payback} \why{savings halve, building carbon does not}
+\end{align*}

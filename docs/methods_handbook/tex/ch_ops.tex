@@ -1,0 +1,34 @@
+\chapter{Operations: fleet, capacity, punctuality}
+\label{ch:ops}
+\goal{Work out how many trains a timetable needs, how full the line is, and how delays spread.}
+
+\section{Fleet size}
+\begin{align*}
+T_c &= T + T_{\text{turn}} \why{one-way running time plus turnaround at the end (a loop has no turnaround)}\\
+n_{\text{dir}} &= \lceil T_c / h\rceil \why{trains on the road in one direction at headway $h$}\\
+n &= \big\lceil 2\,n_{\text{dir}}\,(1+r)\big\rceil \why{both directions, plus reserve $r$ for maintenance}
+\end{align*}
+\paragraph{Worked example: Kabul--Cox's Bazar, one train an hour.} $T=11.71\unit{h}$, $T_{\text{turn}}=10\unit{min}=0.167\unit{h}$, $r=10\,\%$:
+\begin{align*}
+T_c &= 11.71+0.167 = 11.88\unit{h}\\
+n_{\text{dir}} &= \lceil 11.88\rceil = 12\\
+n &= \lceil 2\times12\times1.10\rceil = \lceil 26.4\rceil = 27 \text{ trainsets}
+\end{align*}
+(\texttt{transport.fleet}.)
+
+\section{Section occupancy (UIC 406 style)}
+\begin{align*}
+U &= \frac{N_{\text{tph}}\times h_{\min}\times b}{60} \why{trains per hour $\times$ minimum headway (min) $\times$ buffer}
+\end{align*}
+Example: 10 trains an hour, 3-minute signalling headway, buffer 1.25: $U=10\times3\times1.25/60=0.625$. Above about
+$0.75$ a mixed line is congested; this is why the plan keeps today's broad-gauge lines for freight and local trains
+instead of sharing them. (\texttt{transport.section\_utilisation}.)
+
+\section{Delay propagation}
+A Monte Carlo of one train over consecutive sections: on each section a primary delay happens with probability $p$,
+with an exponential size of mean $\mu$; recovery time $\sigma_k$ built into the timetable absorbs it:
+\begin{align*}
+d_k &= \max\big(0,\ d_{k-1} + X_k - \sigma_k\big), \quad X_k = \begin{cases}\text{Exp}(\mu) & \text{with prob. } p\\ 0 & \text{otherwise}\end{cases}\\
+\text{PPM-5} &= \Pr(d_{\text{end}} \le 300\unit{s}) \why{share of 2,000 runs arriving within 5 minutes}
+\end{align*}
+(\texttt{transport.delay\_propagation}.)

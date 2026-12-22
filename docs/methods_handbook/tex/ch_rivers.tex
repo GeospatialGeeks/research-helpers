@@ -1,0 +1,37 @@
+\chapter{Rivers and land cover}
+\label{ch:rivers}
+\goal{Find where the line crosses each river and how far along it is, and map land-cover classes to regional names.}
+
+\section{Where two lines cross}
+Route segment $\mathbf p+t\mathbf r$ and river segment $\mathbf q+u\mathbf s$, $t,u\in[0,1]$; $\times$ is the 2-D cross
+product $a\times b=a_xb_y-a_yb_x$.
+\begin{align*}
+\mathbf p+t\mathbf r &= \mathbf q+u\mathbf s \why{same point on both}\\
+(\mathbf p+t\mathbf r)\times\mathbf s &= (\mathbf q+u\mathbf s)\times\mathbf s \why{cross both sides with $\mathbf s$}\\
+\mathbf p\times\mathbf s + t\,(\mathbf r\times\mathbf s) &= \mathbf q\times\mathbf s \why{$\mathbf s\times\mathbf s=0$}\\
+t &= \frac{(\mathbf q-\mathbf p)\times\mathbf s}{\mathbf r\times\mathbf s}, \qquad u=\frac{(\mathbf q-\mathbf p)\times\mathbf r}{\mathbf r\times\mathbf s} \why{and likewise for $u$}
+\end{align*}
+They cross if $\mathbf r\times\mathbf s\neq0$ and both $t,u\in[0,1]$. The distance along the line (chainage) is the length
+of all earlier route segments plus $t\,|\mathbf r|$; the film scales it to the simulated run's metres.
+\paragraph{Worked example.} $\mathbf p=(0,0)$, $\mathbf r=(10,0)$; $\mathbf q=(4,-3)$, $\mathbf s=(0,6)$:
+$\mathbf r\times\mathbf s=10\cdot6-0=60$; $(\mathbf q-\mathbf p)\times\mathbf s=4\cdot6-(-3)\cdot0=24$, so $t=0.4$;
+$(\mathbf q-\mathbf p)\times\mathbf r=4\cdot0-(-3)\cdot10=30$, $u=0.5$. Crossing at $(4,0)$, 4 km along.
+(Shapely's \texttt{intersection} and \texttt{project} do this in \texttt{anim04\_reel.py}.)
+
+\section{Which crossings to show}
+Only rivers with mean flow $\ge150\unit{m^3/s}$ (HydroRIVERS) and a name; one crossing per river within 30 km; a
+crossing is dropped if its flow is under a quarter of the largest crossing of the same river (a side channel). Names come
+from the nearest Natural Earth centreline within 15 km, then local names replace source names: below the Goalundo
+confluence the river is the Padma (34,909 m$^3$/s at the crossing), at Kolkata the Hooghly; Natural Earth's ``Balak''
+near Narayanganj is the Meghna. Line width on the map: $w=0.35+0.55\log_{10}(Q/30)$ points, so each tenfold rise in
+flow adds 0.55 pt.
+
+\section{Land cover}
+Esri/Impact Observatory 2024 (10 m) along the line, ESA WorldCover 2021 for the region, both reclassified to one legend:
+\begin{center}\small\begin{tabular}{lll}\toprule
+WorldCover code & becomes & shown as\\\midrule
+10 tree cover & 2 & forest\\ 20 shrub, 30 grass, 100 moss & 11 & grass and scrub\\ 40 cropland & 5 & cropland\\
+50 built-up & 7 & towns and cities\\ 60 bare & 8 & desert, bare rock\\ 70 snow and ice & 9 & snow and glaciers\\
+80 water & 1 & rivers, lakes\\ 90 wetland, 95 mangrove & 4 & wetland, mangrove\\\bottomrule\end{tabular}\end{center}
+Categories are resampled by \emph{nearest} (a mode, never an average: the mean of ``forest'' and ``water'' is not a class);
+shading and elevation by bilinear.

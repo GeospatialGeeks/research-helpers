@@ -1,0 +1,25 @@
+\chapter{Checks on the film}
+\label{ch:checks}
+\goal{Know how text overlap, empty space and the map key are tested on every still.}
+
+\section{Do two labels overlap?}
+Each label's box is $[x_0,x_1]\times[y_0,y_1]$ in pixels. Two boxes $A$, $B$ overlap only if they overlap on both axes:
+\begin{align*}
+\text{overlap} &\iff \big(A_{x0}<B_{x1}\ \wedge\ B_{x0}<A_{x1}\big)\ \wedge\ \big(A_{y0}<B_{y1}\ \wedge\ B_{y0}<A_{y1}\big)
+\end{align*}
+Example: $A=[100,300]\times[50,80]$, $B=[280,400]\times[70,100]$: $100<400$, $280<300$, $50<100$, $70<80$, so they overlap
+(by $20\times10$ px). \texttt{textfit.check} also flags text outside the figure and text crossing a frame line.
+
+\section{Decluttering}
+Labels are placed in priority order (line ends, big cities, then the rest). A label is hidden if its box, padded by 4 px,
+overlaps any label already kept or any \emph{blocker} (inset map, scale bar, north arrow, station markers).
+Two passes: stations first, then towns, which must also avoid the stations' labels.
+
+\section{Empty space}
+For each pixel row: is anything other than background in it? The longest run of empty rows, scaled to 1,920 px, must stay
+under 90 px; the final film's largest is 70 px.
+
+\section{The full list}
+\texttt{subcontinent-loop/src/10\_checks.py} writes \texttt{outputs/final\_checks.md}: 20 pass, 1 warning (one gap between
+stops of 325 km, longer than the usual 250 km). The checks that are design choices rather than measurements (no borders
+drawn; north arrow and scale bar on every following frame) are labelled as such.

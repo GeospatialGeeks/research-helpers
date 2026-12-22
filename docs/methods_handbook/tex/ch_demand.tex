@@ -1,0 +1,92 @@
+\chapter{Who travels, and how: the trip-choice model}
+\label{ch:demand}
+\goal{Derive the gravity model of trips and the logit model of choice, and follow one city pair through to a share.}
+
+\section{How many trips between two towns: the gravity model}
+\paragraph{The idea.} More people at both ends means more trips; distance cuts them down.
+\begin{align*}
+T_{ij} &= r\,\frac{P_i\,P_j}{d_{ij}^{\,\gamma}} \why{$P$ people within 10 km of each station, $d$ km along the line}
+\end{align*}
+$r$ (trips per person-pair) is unknown and is calibrated (Chapter~\ref{ch:calib}); $\gamma\in[1.5,2.5]$ is drawn at random
+in each run. Only pairs at least 100 km apart count: shorter trips are local travel the line does not serve.
+
+\paragraph{Worked example: Delhi and Kolkata.} $P_{\text{Delhi}}=8{,}898{,}546$, $P_{\text{Kolkata}}=11{,}468{,}514$,
+$d=2976-1308=1{,}668\unit{km}$, with $\gamma=2$:
+\begin{align*}
+P_iP_j &= 8.899\times10^6\times11.469\times10^6 = 1.0205\times10^{14}\\
+d^2 &= 1668^2 = 2{,}782{,}224\\
+T/r &= 1.0205\times10^{14}/2.782\times10^6 = 3.668\times10^7
+\end{align*}
+Only the ratios between pairs matter until $r$ is fixed.
+
+\section{Choosing a mode: the logit model, derived}
+\paragraph{The idea.} Each traveller picks the option with the highest ``utility''. We see part of it ($V$, from time and
+fare) and not the rest ($\varepsilon$, taste, luggage, habit). If the unseen parts are independent Gumbel draws, the
+chance of each choice has a closed form.
+
+\paragraph{Derivation.} Utility $U_m=V_m+\varepsilon_m$, with $\varepsilon_m$ Gumbel: $F(\varepsilon)=\exp(-e^{-\varepsilon})$,
+density $f(\varepsilon)=e^{-\varepsilon}\exp(-e^{-\varepsilon})$.
+\begin{align*}
+\Pr(m) &= \Pr\big(U_m > U_k\ \forall k\ne m\big) \why{definition of choosing $m$}\\
+&= \int f(\varepsilon_m)\prod_{k\ne m} F\big(V_m-V_k+\varepsilon_m\big)\,d\varepsilon_m \why{fix $\varepsilon_m$; each other $U_k$ must be smaller}\\
+&= \int e^{-\varepsilon}\exp\!\Big(-e^{-\varepsilon}\sum_k e^{-(V_m-V_k)}\Big)d\varepsilon \why{merge the exponentials; $k=m$ gives the $e^{-\varepsilon}$ term}\\
+\text{let } S &= \sum_k e^{V_k-V_m},\quad t=e^{-\varepsilon},\ dt=-t\,d\varepsilon \why{substitute}\\
+\Pr(m) &= \int_0^\infty e^{-tS}\,dt = \frac{1}{S} \why{elementary integral}\\
+\Pr(m) &= \frac{e^{V_m}}{\sum_k e^{V_k}} \why{multiply top and bottom by $e^{V_m}$: the logit formula}
+\end{align*}
+
+\section{Generalised cost}
+Time and money are put in one unit, minutes:
+\begin{align*}
+GC &= t_{\text{in-vehicle}} + t_{\text{access}} + t_{\text{wait}} + \frac{60\,F}{\text{VoT}} \why{fare $F$ (INR) turned into minutes at value of time VoT (INR/h)}
+\end{align*}
+\paragraph{Why the log form.} With $V=-\beta\,GC$ a fixed minute saving counts the same on every trip, so on long trips the
+differences grow to hundreds of minutes and the choice becomes all-or-nothing. The first version of the South Asia model
+did exactly this: on Delhi--Kolkata the new train took 99.9\,\% of trips. Writing out this example found the fault. The
+model now uses $V=-\beta\ln GC$, so a 10\,\% saving counts the same on a 300 km or a 1,700 km trip:
+\begin{align*}
+V_m - V_n &= -\beta\big(\ln GC_m-\ln GC_n\big) = -\beta\ln\frac{GC_m}{GC_n} \why{only cost ratios matter}
+\end{align*}
+
+\section{Adding a new mode: the pivot form}
+We know (as ranges) how people travel today: shares $s_m$. Rather than rebuild all utilities, we add the new train to
+today's shares. Its weight beside mode $m$ is $s_m e^{-\beta(\ln GC_{\text{new}}-\ln GC_m)}$. A new fast train
+competes mostly with similar modes (AC trains, premium buses, planes), less with ordinary ones, so each is weighted by a
+similarity $\theta_m$:
+\begin{align*}
+w_{\text{new}} &= \frac{\sum_m \theta_m s_m\,e^{-\beta(\ln GC_{\text{new}}+k-\ln GC_m)}}{\sum_m\theta_m s_m}\cdot\sum_m s_m \why{similarity-weighted mean of the pairwise pulls}\\
+s'_m &= \frac{s_m}{\sum_n s_n + w_{\text{new}}},\qquad s'_{\text{new}} = \frac{w_{\text{new}}}{\sum_n s_n + w_{\text{new}}} \why{renormalise}
+\end{align*}
+$k$ is the new train's constant: everything about it that time and fare do not capture (unfamiliar, fewer stations).
+It is calibrated (Chapter~\ref{ch:calib}). (\texttt{transport.pivot\_logit\_multi}.)
+
+\paragraph{Worked example: Delhi--Kolkata, at middle values.} VoT 300 INR/h, $\beta=5.5$, $k=0.41$ (the median calibrated value).
+\begin{align*}
+GC_{\text{new}} &= \underbrace{5.08\times60}_{304.8} + \underbrace{60\times\frac{4.25\times1668}{300}}_{1417.8} + 60 = 1782.6\unit{min}\\
+\ln GC_{\text{new}}+k &= 7.4858+0.41 = 7.8958
+\end{align*}
+\begin{center}\small
+\begin{tabular}{lrrrrrr}\toprule
+mode & $GC_m$ & $\ln GC_m$ & difference & $e^{-5.5\times\text{diff}}$ & $\theta_m s_m$ & product\\\midrule
+ordinary train & 2136.4 & 7.6669 & 0.2289 & 0.2839 & 0.0988 & 0.0281\\
+AC train & 2437.7 & 7.7988 & 0.0970 & 0.5865 & 0.0956 & 0.0561\\
+ordinary bus & 2460.5 & 7.8081 & 0.0877 & 0.6174 & 0.0816 & 0.0504\\
+premium bus & 2527.8 & 7.8351 & 0.0607 & 0.7161 & 0.1031 & 0.0738\\
+car & 2630.3 & 7.8749 & 0.0210 & 0.8911 & 0.0600 & 0.0535\\
+air & 2237.8 & 7.7132 & 0.1826 & 0.3663 & 0.1000 & 0.0366\\\midrule
+sum & & & & & 0.5391 & 0.2984\\\bottomrule
+\end{tabular}\end{center}
+\begin{align*}
+w_{\text{new}} &= \frac{0.2984}{0.5391}\times 1 = 0.5536 \why{today's shares sum to 1}\\
+s'_{\text{new}} &= \frac{0.5536}{1+0.5536} = 0.356 \why{the new train carries 36 \% of Delhi--Kolkata trips}
+\end{align*}
+Each existing share is scaled by $1/1.5536=0.644$: the ordinary train keeps $0.329\times0.644=0.212$, the plane
+$0.100\times0.644=0.064$, and so on. The loss of each mode, times trips and distance, is the passenger-km it hands to the
+new train (\texttt{transport.diverted\_pkm}).
+
+\paragraph{Inputs for the example (middle of each range).} Ordinary train 52.5 km/h, 0.6 INR/km; AC train 57.5 km/h, 2.0
+INR/km; ordinary bus 47.5 km/h, 1.0 INR/km; premium bus 57.5 km/h, 2.3 INR/km; car 60 km/h, 7.5 INR/km shared by 2.6
+people; plane 700 km/h plus 80 min to and from airports and 180 min check-in and security, 5.5 INR/km. Today's shares for
+trips over 500 km: rail 42.5\,\% (22.5\,\% of it AC), bus 37.5\,\% (27.5\,\% premium), car 10\,\%, air 10\,\%. Value
+of time and the new train's fare come from the Mumbai--Ahmedabad willingness-to-pay study (INR 300 per hour saved;
+INR 3.25--5.25 per km).

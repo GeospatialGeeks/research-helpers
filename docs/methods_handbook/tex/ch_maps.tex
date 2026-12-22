@@ -1,0 +1,72 @@
+\chapter{Maps: projection, north and scale}
+\label{ch:maps}
+\goal{Know why the South Asia film uses its own Albers projection, how the north arrow is turned, and how the scale bar is sized.}
+
+\section{Albers equal-area conic}
+\paragraph{The idea.} A flat map of a curved Earth must stretch something. An equal-area projection keeps every area
+true, so a district of farmland or a floodplain looks as big as it is. Albers does this with a cone that cuts the
+Earth along two \emph{standard parallels}; between them distortion is small.
+
+\paragraph{Symbols.} $\varphi$ latitude, $\lambda$ longitude (radians); $\varphi_1,\varphi_2$ standard parallels;
+$\varphi_0,\lambda_0$ origin; $R$ Earth radius (m). A sphere is used here to show the algebra; the film uses the
+WGS84 ellipsoid through PROJ, whose formulas add small eccentricity terms.
+
+\paragraph{Derivation (sphere).}
+\begin{align*}
+n &= \tfrac12(\sin\varphi_1+\sin\varphi_2) \why{cone constant: how much of a full circle the unrolled cone keeps}\\
+C &= \cos^2\varphi_1 + 2n\sin\varphi_1 \why{fixes the scale to be true on $\varphi_1$}\\
+\rho(\varphi) &= \frac{R}{n}\sqrt{C-2n\sin\varphi} \why{radius of the arc that a parallel becomes}\\
+\theta &= n(\lambda-\lambda_0) \why{angle of the meridian on the flat cone}\\
+x &= \rho\sin\theta, \qquad y=\rho(\varphi_0)-\rho\cos\theta \why{polar to flat coordinates}
+\end{align*}
+Why it keeps area: a small patch $d\varphi\times d\lambda$ has true area $R^2\cos\varphi\,d\varphi\,d\lambda$. On the map it has
+area $\rho\,|d\rho|\,d\theta$. With $\rho\,d\rho = \tfrac{R^2}{n^2}\cdot\tfrac12\cdot(-2n\cos\varphi)\,d\varphi = -\tfrac{R^2}{n}\cos\varphi\,d\varphi$
+and $d\theta = n\,d\lambda$:
+\begin{align*}
+\rho\,|d\rho|\,d\theta &= \tfrac{R^2}{n}\cos\varphi\,d\varphi\cdot n\,d\lambda \why{substitute both}\\
+&= R^2\cos\varphi\,d\varphi\,d\lambda \why{$n$ cancels: map area equals true area}
+\end{align*}
+
+\paragraph{Worked example: the cone constant.} The South Asia film uses $\varphi_1=20^\circ$, $\varphi_2=32^\circ$, $\lambda_0=78^\circ$E.
+\begin{align*}
+\sin 20^\circ &= 0.34202, \qquad \sin 32^\circ = 0.52992\\
+n &= \tfrac12(0.34202+0.52992) = 0.43597
+\end{align*}
+
+\section{Which way is north: grid convergence}
+\paragraph{The idea.} On a conic map, meridians fan out from the cone's apex, so ``up'' on the screen is true north
+only on the central meridian. The north arrow must turn by the angle between the two, the \emph{convergence} $\gamma$.
+
+\begin{align*}
+\gamma &= \theta = n(\lambda-\lambda_0) \why{meridians are straight lines through the apex at angle $\theta$}
+\end{align*}
+
+\paragraph{Worked example: why ESRI:102028 was wrong for Kabul.} Kabul is at $\lambda=69.18^\circ$.
+\begin{align*}
+\text{South Asia Albers: }\gamma &= 0.43597\times(69.18-78) \\
+&= 0.43597\times(-8.82) = -3.85^\circ \why{arrow leans under $4^\circ$}\\[4pt]
+\text{ESRI:102028 }(\varphi_1=7^\circ,\varphi_2=-32^\circ,\lambda_0=125^\circ):\ n &= \tfrac12(0.12187-0.52992) = -0.20403\\
+\gamma &= -0.20403\times(69.18-125)\\
+&= -0.20403\times(-55.82) = +11.39^\circ \why{arrow leans $11^\circ$}
+\end{align*}
+That projection was built for South-East Asia and Australia; centring it on the region cuts the tilt by two-thirds and
+the shape distortion with it.
+
+\paragraph{In the code.} The film does not use the sphere formula: it measures $\gamma$ numerically, which is exact for
+any projection. It takes the camera centre $(x,y)$, converts it to longitude and latitude, moves $0.2^\circ$ north,
+converts back to $(x_2,y_2)$, and takes
+\begin{align*}
+\gamma &= \operatorname{atan2}\big(-(x_2-x),\ y_2-y\big) \why{angle of the local meridian from screen-up}
+\end{align*}
+(\texttt{north()} in \texttt{anim04\_reel.py}).
+
+\section{Scale bar}
+\paragraph{The idea.} Choose a ``round'' length that fills about a quarter of the map width, whatever the zoom.
+\begin{align*}
+L_{\text{target}} &= 0.25\,W \why{$W$ = visible map width in metres}\\
+k &= 10^{\lfloor \log_{10} L_{\text{target}}\rfloor} \why{power of ten just below}\\
+L &= \max\{\,m k : m\in\{1,2,5\},\ mk\le L_{\text{target}}\} \why{largest round step that fits}
+\end{align*}
+\paragraph{Worked example.} Following the train, $W = 240\unit{km}$:
+$L_{\text{target}}=60\unit{km}$, $k=10\unit{km}$, candidates 10, 20, 50 km, so $L=50\unit{km}$, as on the frames.
+An equal-area conic keeps scale within about 1\,\% across the band of the line, so one bar per frame is honest.
