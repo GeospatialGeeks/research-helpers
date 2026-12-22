@@ -2,43 +2,56 @@
 \label{ch:calib}
 \goal{Fix the unknown numbers from real data, solve for them by bisection, and carry the uncertainty through 2,000 runs.}
 
-\section{The trip rate $r$}
-\paragraph{The idea.} We know how much rail travel the three countries make in total (World Bank, passenger-km). Assume
-a share $\varphi$ of it is between our station towns, and choose $r$ so the model's rail passenger-km match.
-\begin{align*}
-\sum_{ij} r\,\frac{P_iP_j}{d_{ij}^\gamma}\,s_{\text{rail},ij}\,d_{ij} &= \varphi\,\text{PKM}_{\text{national}} \why{model rail pkm = observed share}\\
-r &= \frac{\varphi\,\text{PKM}_{\text{national}}}{\sum_{ij} \frac{P_iP_j}{d_{ij}^\gamma}\, s_{\text{rail},ij}\, d_{ij}} \why{solve: $r$ is a plain factor}
-\end{align*}
-National rail passenger-km: India $1{,}050{,}738$ million (World Bank, 2020 entry, before the COVID fall), Pakistan
-$24{,}903$ million (2018), Bangladesh $10{,}040$ million (2016): $1{,}085.7$ billion in all. $\varphi\sim U(4\,\%,12\,\%)$.
+\section{The trip rate}\label{sec:rate}
+\paragraph{The idea.} We know the total rail travel of the three countries, as \sd{PKM}, from the \ab{WB}. Assume a
+\sd{phi} of it is made between our station towns, and choose \s{rt} so the model's rail passenger-km match.
+\begin{align}
+\sum_{ij} \s{rt}\,\frac{P_iP_j}{\s{dij}^{\s{gg}}}\,s_{\text{rail},ij}\,\s{dij} &= \s{phi}\,\s{PKM}_{\text{national}} \why{model rail pkm equals the observed share}\\
+\s{rt} &= \frac{\s{phi}\,\s{PKM}_{\text{national}}}{\sum_{ij} \frac{P_iP_j}{d_{ij}^\gamma}\, s_{\text{rail},ij}\, d_{ij}} \label{eq:rate} \why{$r_{\mathrm t}$ is a plain factor, so divide}
+\end{align}
+\where{rt,Pi,dij,gg,phi,PKM}
+where $s_{\text{rail},ij}$ is today's rail share on the pair, from the ranges in Section~\ref{sec:pivot}. National rail
+passenger-km: India 1,050,738 million (World Bank entry for 2020, before the fall during COVID-19), Pakistan 24,903
+million (2018), Bangladesh 10,040 million (2016):
+\begin{align}
+\mathit{PKM}_{\text{national}} &= 1{,}050{,}738 + 24{,}903 + 10{,}040 \nonumber\\
+&= 1{,}085{,}681\ \text{million pkm} = 1{,}085.7\ \text{billion pkm} \label{eq:ex-pkm}
+\end{align}
+and $\phi$ is drawn between 4\,\% and 12\,\%.
 
-\section{The new train's constant $k$: solved by bisection}
-\paragraph{The idea.} In China, new high-speed lines cut air travel on routes under 1,000 km by 27--45\,\%. We pick a
-target $\tau$ in that range in each run and find the $k$ that makes our model reproduce it. Air loss falls as $k$ rises
-(a bigger penalty, fewer switchers), so one root exists and halving the interval finds it.
-\begin{align*}
-g(k) &= \text{air loss}(k) - \tau \why{we want $g(k)=0$}\\
-&\text{start } [k_{\text{lo}},k_{\text{hi}}]=[-3,\,6],\ g(k_{\text{lo}})>0>g(k_{\text{hi}})\\
-k_{\text{mid}} &= \tfrac12(k_{\text{lo}}+k_{\text{hi}}) \why{halve}\\
-&\text{if } g(k_{\text{mid}})>0:\ k_{\text{lo}}\leftarrow k_{\text{mid}},\ \text{else } k_{\text{hi}}\leftarrow k_{\text{mid}}\\
-\text{after } n \text{ steps: } & |k-k^\ast| \le \frac{9}{2^n} \why{40 steps: $9/2^{40}\approx8\times10^{-12}$}
-\end{align*}
-\paragraph{Worked example (first steps, $\tau=0.36$).} $k_{\text{mid}}=1.5$: air loss small, below 0.36, so $k_{\text{hi}}=1.5$.
-$k_{\text{mid}}=-0.75$: loss large, so $k_{\text{lo}}=-0.75$. $k_{\text{mid}}=0.375$: loss just above 0.36, so $k_{\text{lo}}=0.375$; and so on
-to $k\approx0.41$, the median found over 2,000 runs (10--90\,\%: 0.23--0.60).
+\section{The new train's constant, by bisection}\label{sec:bisect}
+\paragraph{The idea.} In China, new high-speed lines cut air travel on routes under 1,000 km by 27--45\,\%. Each run picks
+a \sd{tau} in that range and finds the \s{k} that makes the model reproduce it. Air loss falls as $k$ rises (a bigger
+penalty, fewer people switch), so there is one root, and halving the interval finds it. Define \sd{gk}:
+\begin{align}
+\s{gk} &= \text{air loss}(\s{k}) - \s{tau} \label{eq:gk} \why{we want $g(k)=0$}\\
+k_{\text{mid}} &= \tfrac12\big(k_{\text{lo}}+k_{\text{hi}}\big) \label{eq:mid} \why{start from $[-3,\,6]$}\\
+&\text{if } g(k_{\text{mid}})>0 \text{ then } k_{\text{lo}}\leftarrow k_{\text{mid}}, \text{ otherwise } k_{\text{hi}}\leftarrow k_{\text{mid}} \nonumber\\
+|k-k^\ast| &\le \frac{6-(-3)}{2^{n}} \label{eq:bisect-err} \why{the interval halves at every step}
+\end{align}
+\where{gk,k,tau}
+where $k^\ast$ is the exact root and $n$ the number of halvings. With $n=40$:
+\begin{align}
+\frac{9}{2^{40}} &= \frac{9}{1.0995\times10^{12}} = 8.2\times10^{-12} \label{eq:ex-bisect}
+\end{align}
+Over 2,000 runs the median $k$ is 0.41 (8 in 10 runs between 0.23 and 0.60).
 
-\section{Monte Carlo}
-Every uncertain input is drawn from a uniform range, the model is run, and the outputs are stored; 2,000 runs.
-\begin{align*}
-X^{(n)} &= f\big(\theta^{(n)}\big),\quad \theta^{(n)}_j\sim U(a_j,b_j),\ n=1..2000\\
-\text{median} &= X_{(1000)} \text{ of the sorted runs};\quad p_{10}=X_{(200)},\ p_{90}=X_{(1800)}
-\end{align*}
-The film shows medians; the caption gives the 10--90\,\% range (``8 in 10 runs fall between \ldots'').
+\section{Monte Carlo}\label{sec:mc}
+Each uncertain input $\theta_j$ is drawn from a uniform range $[a_j,b_j]$, the model is run, and the result $X$ is stored:
+\begin{align}
+\theta^{(n)}_j &\sim \mathcal U(a_j,b_j), \qquad X^{(n)} = f\big(\theta^{(n)}\big), \qquad n=1,\ldots,2000 \label{eq:mc}\\
+\text{median} &= X_{(1000)},\qquad p_{10}=X_{(200)},\qquad p_{90}=X_{(1800)} \label{eq:quantiles}
+\end{align}
+where $\mathcal U(a,b)$ means ``equally likely anywhere between $a$ and $b$'', $f$ is the whole model, and $X_{(j)}$ is the
+$j$-th smallest of the sorted results. The film shows medians; the caption gives $p_{10}$ to $p_{90}$ (``8 in 10 runs fall
+between \ldots'').
 
-\section{The outside view}
-Across rail projects, actual traffic averaged about 51\,\% below forecast (Flyvbjerg et al.). Our model is a forecast
-like any other, so the film also shows a cautious case:
-\begin{align*}
-T_{\text{cautious}} &= (1-0.5)\,T \why{reference-class shortfall}\\
-\text{payback}_{\text{cautious}} &= \frac{B}{(1-0.5)\,S} = 2\times\text{payback} \why{savings halve, building carbon does not}
-\end{align*}
+\section{The outside view}\label{sec:outside}
+Across rail projects, actual traffic averaged about 51\,\% below forecast (Flyvbjerg and colleagues, for the World Bank).
+Our model is a forecast like any other, so the film also shows a cautious case:
+\begin{align}
+T_{\text{cautious}} &= (1-0.5)\,T_{\text{model}} \label{eq:outside} \why{the reference-class shortfall}\\
+\text{payback}_{\text{cautious}} &= \frac{\s{B}}{(1-0.5)\,\s{S}} = 2\times\text{payback} \label{eq:outside-pb} \why{savings halve; building carbon does not}
+\end{align}
+\where{B,S}
+with $T$ the trips a year.

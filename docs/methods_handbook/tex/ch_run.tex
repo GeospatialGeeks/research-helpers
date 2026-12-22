@@ -2,44 +2,67 @@
 \label{ch:run}
 \goal{Derive how long a train takes between two stops, from the equations of motion.}
 
-\section{Start to stop at constant acceleration}
-\paragraph{The idea.} The train speeds up at $a$, cruises at the line speed $v$, and brakes at $a$. If the stretch is
-short it never reaches $v$.
+\section{Start to stop}\label{sec:startstop}
+\paragraph{The idea.} Over a stretch of \sd{L} the train speeds up, runs at the line speed \sd{v}, and brakes. If the
+stretch is short it never reaches \s{v}. First with one value \sd{a} for both speeding up and braking:
+\begin{align}
+\s{ta} &= \frac{\s{v}}{\s{a}} \label{eq:ta} \why{time to reach $v$ from rest, since speed $= a\,t$}\\
+\s{sa} &= \tfrac12\,\s{a}\,\s{ta}^2 = \frac{\s{v}^2}{2\s{a}} \label{eq:sa} \why{distance covered while speeding up}\\
+\s{sb} &= \frac{\s{v}^2}{2\s{a}} \label{eq:sb} \why{the same distance to brake}\\
+\s{sc} &= \s{L} - \frac{\s{v}^2}{\s{a}} \label{eq:sc} \why{left to cruise; needs $L\ge v^2/a$}\\
+\s{t} &= \s{ta} + \frac{\s{sc}}{\s{v}} + \s{ta} \why{speeding up, cruising, braking}\\
+&= \frac{\s{v}}{\s{a}} + \frac{\s{L}}{\s{v}} - \frac{\s{v}}{\s{a}} + \frac{\s{v}}{\s{a}} \why{substitute~\eqref{eq:ta} and~\eqref{eq:sc}}\\
+\s{t} &= \frac{\s{L}}{\s{v}} + \frac{\s{v}}{\s{a}} \label{eq:runtime} \why{as if cruising all the way, plus one $v/a$}
+\end{align}
+\where{L,v,a,ta,sa,sb,sc,t}
+If $L<v^2/a$ the train speeds up for half the stretch and brakes for the other half:
+\begin{align}
+\tfrac12\s{L} &= \tfrac12\,\s{a}\,t_1^2 \why{each half, $t_1$ the time for one half}\\
+t_1 &= \sqrt{\s{L}/\s{a}} \nonumber\\
+\s{t} &= 2\sqrt{\s{L}/\s{a}} \label{eq:runtime-short}
+\end{align}
 
-\paragraph{Symbols.} $L$ stretch length (m), $v$ line speed (m/s), $a$ acceleration and braking (m/s$^2$, $0.6$ used).
+\paragraph{Different acceleration and braking.} The South Asia simulation speeds up at \sd{a1} $=0.4$ and brakes at
+\sd{a2} $=0.6$, with 90 s at each stop. Each ramp costs half its duration compared with cruising, so
+\begin{align}
+\s{t} &= \frac{\s{L}}{\s{v}} + \frac{\s{v}}{2\s{a1}} + \frac{\s{v}}{2\s{a2}} \label{eq:runtime-2a}
+\end{align}
+\where{a1,a2}
+With $a_1=a_2=a$, Equation~\eqref{eq:runtime-2a} becomes~\eqref{eq:runtime}.
 
-\paragraph{Derivation.}
-\begin{align*}
-t_a &= \frac{v}{a} \why{time to reach $v$ from rest ($v=at$)}\\
-s_a &= \tfrac12 a t_a^2 = \frac{v^2}{2a} \why{distance used speeding up}\\
-s_b &= \frac{v^2}{2a} \why{same distance to brake}\\
-s_c &= L - \frac{v^2}{a} \why{what is left to cruise; needs $L\ge v^2/a$}\\
-t &= t_a + \frac{s_c}{v} + t_b = \frac{v}{a} + \frac{L}{v} - \frac{v}{a} + \frac{v}{a} \why{add the three parts}\\
-t &= \frac{L}{v} + \frac{v}{a} \why{cruise as if all the way, plus one $v/a$ lost}
-\end{align*}
-If $L<v^2/a$ the train speeds up for $L/2$ and brakes for $L/2$:
-\begin{align*}
-\tfrac{L}{2} &= \tfrac12 a t_1^2 \Rightarrow t_1 = \sqrt{L/a} \why{each half}\\
-t &= 2\sqrt{L/a}
-\end{align*}
+\paragraph{Worked example.} A 165 km stretch (the mean distance between stops) at 350 km/h, Equation~\eqref{eq:runtime-2a}:
+\begin{align}
+v &= 350/3.6 = 97.22\ \mathrm{m/s} \nonumber\\
+\frac{v^2}{2a_1}+\frac{v^2}{2a_2} &= \frac{9452}{0.8}+\frac{9452}{1.2} \nonumber\\
+&= 11{,}815+7{,}877 = 19{,}692\ \mathrm{m} \le 165{,}000 \why{line speed is reached}\nonumber\\
+t &= \frac{165000}{97.22} + \frac{97.22}{0.8} + \frac{97.22}{1.2} \nonumber\\
+&= 1697 + 122 + 81 \nonumber\\
+&= 1{,}900\ \mathrm{s} = 31.7\ \mathrm{min} \label{eq:ex-run165}
+\end{align}
+Each stop costs $122+81=203$ s of ramps plus the 90 s dwell: almost 5 minutes at full speed.
 
-\paragraph{Worked example.} A 165 km stretch (the mean stop spacing of the Kabul--Cox's Bazar line) at 350 km/h:
-\begin{align*}
-v &= 97.22\unit{m/s}, \quad v^2/a = 9452/0.6 = 15{,}753\unit{m} \le 165{,}000 \why{cruise is reached}\\
-t &= \frac{165000}{97.22} + \frac{97.22}{0.6} = 1697 + 162 = 1859\unit{s} = 31.0\unit{min}
-\end{align*}
-A stop costs $v/a=162\unit{s}$ of acceleration loss plus the dwell (60--120 s): about 4--5 minutes per stop at full speed.
+\section{Several speed limits on one stretch}\label{sec:harmonic}
+Where curves or tunnels cap the speed for part of a stretch, times add, not speeds. With parts of length \sd{Lk}
+and limit \sd{vk}:
+\begin{align}
+\s{t} &= \sum_k \frac{\s{Lk}}{\s{vk}} \label{eq:sumtime}\\
+\s{vbar} &= \frac{\sum_k \s{Lk}}{\sum_k \s{Lk}/\s{vk}} \label{eq:harmonic} \why{total distance over total time: the harmonic mean}
+\end{align}
+\where{Lk,vk,vbar}
+Example: 100 km at 350 km/h and 20 km at 160 km/h:
+\begin{align}
+\bar v &= \frac{100+20}{100/350+20/160} \nonumber\\
+&= \frac{120}{0.2857+0.1250} = \frac{120}{0.4107} \nonumber\\
+&= 292\ \mathrm{km/h} \label{eq:ex-harm}
+\end{align}
+not the simple average of 255 km/h, nor the length-weighted 318 km/h.
 
-\section{Several speed limits on one stretch}
-Where curves or tunnels cap speed for part of a stretch, the mean speed is the harmonic mean, because times add, not speeds:
-\begin{align*}
-t &= \sum_k \frac{L_k}{v_k} \why{time over each part}\\
-\bar v &= \frac{\sum_k L_k}{\sum_k L_k/v_k} \why{total distance over total time}
-\end{align*}
-Example: 100 km at 350 km/h and 20 km at 160 km/h: $\bar v = 120/(0.2857+0.125)=120/0.4107=292\unit{km/h}$, not the
-arithmetic $255$ or $318$. (\texttt{transport.line\_speed}, \texttt{run\_time}, \texttt{speed\_profile}.)
-
-The full timetable uses \texttt{speed\_profile}: along the line, the speed is the lowest of (i) the local limit,
-(ii) $\sqrt{v_0^2+2as}$ from the last stop, (iii) $\sqrt{2a(s_{\text{next}}-s)}$ to the next one; time is the sum of
-$\Delta s/v$. Its result for the whole line: Kabul 06:00 to Cox's Bazar 17:42, 3,622 km, an average of 309 km/h
-including 21 stops.
+\section{The full timetable}\label{sec:profile}
+Along the line, in steps \s{ds}, the speed is the lowest of the local limit, the speed reachable from the last stop,
+and the speed from which the train can still stop at the next:
+\begin{align}
+v_k &= \min\Big(v_{\mathrm{limit},k},\ \sqrt{v_{k-1}^2+2a_1\,\Delta s},\ \sqrt{v_{k+1}^2+2a_2\,\Delta s}\Big) \label{eq:profile}\\
+\s{t} &= \sum_k \frac{\Delta s}{\tfrac12(v_k+v_{k+1})} \label{eq:profile-time}
+\end{align}
+(the second and third terms come from $v^2=v_0^2+2a\,s$, applied in a forward and then a backward pass;
+\texttt{transport.speed\_profile}). The result: Kabul 06:00 to Cox's Bazar 17:42, 3,622 km, 309 km/h on average including 21 stops.

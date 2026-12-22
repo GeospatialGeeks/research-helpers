@@ -1,0 +1,147 @@
+% Every symbol and short form in the handbook, defined once. \sd{} spells it out at first use; \where{} after equations.
+% --- maps
+\defsym{lat}{\varphi}{latitude, the angle north of the equator}{radians (rad) or degrees ($^\circ$)}
+\defsym{lon}{\lambda}{longitude, the angle east of Greenwich}{radians (rad) or degrees ($^\circ$)}
+\defsym{lat1}{\varphi_1}{first standard parallel, a latitude where the map has no distortion}{degrees ($^\circ$)}
+\defsym{lat2}{\varphi_2}{second standard parallel}{degrees ($^\circ$)}
+\defsym{lat0}{\varphi_0}{latitude of the map origin}{degrees ($^\circ$)}
+\defsym{lon0}{\lambda_0}{central meridian, the longitude where map-up is true north}{degrees ($^\circ$)}
+\defsym{R}{R}{radius of the Earth, taken as a sphere}{metres (m)}
+\defsym{n}{n}{cone constant of the Albers projection}{no unit}
+\defsym{C}{C}{Albers scale constant}{no unit}
+\defsym{rho}{\rho}{radius of the arc that a parallel becomes on the flat map}{metres (m)}
+\defsym{theta}{\theta}{angle of a meridian on the flat map}{radians (rad)}
+\defsym{x}{x}{map coordinate towards the east}{metres (m)}
+\defsym{y}{y}{map coordinate towards the north}{metres (m)}
+\defsym{gam}{\gamma_c}{grid convergence: the angle between map-up and true north}{degrees ($^\circ$)}
+\defsym{W}{W}{width of the visible map}{metres (m) or kilometres (km)}
+\defsym{Lt}{L_{\mathrm{target}}}{target length of the scale bar, a quarter of the map width}{kilometres (km)}
+\defsym{kp}{k_{10}}{the power of ten just below the target length}{kilometres (km)}
+\defsym{Lsb}{L_{\mathrm{bar}}}{length drawn on the scale bar}{kilometres (km)}
+% --- track
+\defsym{v}{v}{speed of the train (velocity along the track)}{metres per second (m/s); $\times3.6$ gives kilometres per hour (km/h)}
+\defsym{r}{r}{radius of a curve in the track}{metres (m)}
+\defsym{g}{g}{acceleration due to gravity, 9.81}{metres per second squared (m/s$^2$)}
+\defsym{E}{E}{cant: how much higher the outer rail is than the inner rail}{millimetres (mm)}
+\defsym{D}{D}{cant deficiency: the extra cant that would be needed to balance the curve fully}{millimetres (mm)}
+\defsym{G}{G}{distance between the centres of the two rail heads, about 1,500 for standard gauge}{millimetres (mm)}
+\defsym{ac}{a_c}{centripetal acceleration: the sideways acceleration a curve demands}{metres per second squared (m/s$^2$)}
+\defsym{acant}{a_E}{the part of the centripetal acceleration supplied by gravity through the cant}{metres per second squared (m/s$^2$)}
+\defsym{i}{i}{gradient: rise divided by horizontal run}{no unit (shown as a percentage, \%)}
+\defsym{imax}{i_{\max}}{steepest gradient allowed}{no unit (\%)}
+\defsym{dz}{\Delta z}{change in height}{metres (m)}
+\defsym{ds}{\Delta s}{horizontal distance along the line}{metres (m)}
+\defsym{zbar}{\bar z_k}{ground height at step $k$, smoothed over 1.5 km}{metres (m)}
+\defsym{f}{f_k}{track level from the forward pass at step $k$}{metres (m)}
+\defsym{b}{b_k}{track level from the backward pass at step $k$}{metres (m)}
+\defsym{ell}{\ell_k}{final track level at step $k$}{metres (m)}
+\defsym{delta}{\delta_k}{track level minus ground height at step $k$ (positive: above ground)}{metres (m)}
+% --- running
+\defsym{L}{L}{length of a stretch between two stops}{metres (m)}
+\defsym{a}{a}{acceleration, and braking when the same}{metres per second squared (m/s$^2$)}
+\defsym{a1}{a_1}{acceleration when speeding up}{metres per second squared (m/s$^2$)}
+\defsym{a2}{a_2}{deceleration when braking}{metres per second squared (m/s$^2$)}
+\defsym{t}{t}{time}{seconds (s)}
+\defsym{ta}{t_a}{time spent speeding up}{seconds (s)}
+\defsym{sa}{s_a}{distance used speeding up}{metres (m)}
+\defsym{sb}{s_b}{distance used braking}{metres (m)}
+\defsym{sc}{s_c}{distance run at constant speed}{metres (m)}
+\defsym{Lk}{L_k}{length of part $k$ of a stretch}{metres (m) or kilometres (km)}
+\defsym{vk}{v_k}{speed limit on part $k$}{kilometres per hour (km/h)}
+\defsym{vbar}{\bar v}{average speed over a stretch}{kilometres per hour (km/h)}
+% --- alignment
+\defsym{c}{c}{cost of crossing one grid cell}{no unit (relative cost)}
+\defsym{wt}{w_t}{base cost of a cell for the time it takes to cross it}{no unit}
+\defsym{ccl}{c_{\mathrm{class}}}{cost of the cell's land-cover class}{no unit}
+\defsym{slope}{s_\%}{ground slope of the cell}{per cent (\%)}
+\defsym{s0}{s_0}{slope at which the slope penalty doubles the cost}{per cent (\%)}
+\defsym{mj}{m_j}{multiplier $j$ on the cell cost (for example a protected area)}{no unit}
+\defsym{Cu}{C(u)}{cheapest known total cost from the start to cell $u$}{no unit}
+% --- operations
+\defsym{T}{T}{one-way running time of the line}{hours (h)}
+\defsym{Tturn}{T_{\mathrm{turn}}}{time to turn a train round at the end of the line}{hours (h)}
+\defsym{Tc}{T_c}{time for one train to complete its run and turn round}{hours (h)}
+\defsym{h}{h}{headway: the time between two trains in the same direction}{hours (h) or minutes (min)}
+\defsym{ndir}{n_{\mathrm{dir}}}{trains running in one direction at once}{trains}
+\defsym{nf}{n_{\mathrm{fleet}}}{trainsets needed in all}{trains}
+\defsym{rr}{r_{\mathrm{res}}}{share of trains held in reserve for maintenance}{no unit (\%)}
+\defsym{U}{U}{occupancy of a section of line, 0 to 1}{no unit}
+\defsym{Ntph}{N_{\mathrm{tph}}}{trains per hour on the section}{trains per hour}
+\defsym{hmin}{h_{\min}}{minimum headway the signalling allows}{minutes (min)}
+\defsym{buf}{b_{\mathrm{buf}}}{buffer factor for timetable stability}{no unit}
+\defsym{dk}{d_k}{delay of the train after section $k$}{seconds (s)}
+\defsym{Xk}{X_k}{new (primary) delay on section $k$}{seconds (s)}
+\defsym{sig}{\sigma_k}{recovery time built into section $k$}{seconds (s)}
+\defsym{pd}{p}{chance of a primary delay on a section}{no unit (0 to 1)}
+\defsym{mu}{\mu}{mean size of a primary delay}{seconds (s)}
+% --- people
+\defsym{P}{P}{number of people}{people}
+\defsym{Pi}{P_i}{people in grid cell $i$, or within 10 km of station $i$}{people}
+\defsym{Ps}{P_s}{people within the radius of station $s$}{people}
+\defsym{Rr}{R_{\mathrm{c}}}{catchment radius around a station}{kilometres (km)}
+\defsym{xi}{\mathbf x_i}{position of the centre of grid cell $i$}{metres (m)}
+\defsym{xs}{\mathbf x_s}{position of station $s$}{metres (m)}
+% --- demand
+\defsym{Tij}{T_{ij}}{trips a year between the towns of stations $i$ and $j$}{trips per year}
+\defsym{rt}{r_{\mathrm{t}}}{trip rate, calibrated}{trips per year per (person$^2$ km$^{-\gamma}$)}
+\defsym{dij}{d_{ij}}{distance along the line between stations $i$ and $j$}{kilometres (km)}
+\defsym{gg}{\gamma}{distance decay: how fast trips fall with distance}{no unit}
+\defsym{Um}{U_m}{utility (attractiveness) of travel mode $m$ to one traveller}{no unit}
+\defsym{Vm}{V_m}{the part of the utility explained by time and fare}{no unit}
+\defsym{eps}{\varepsilon_m}{the unexplained part of the utility (taste, luggage, habit)}{no unit}
+\defsym{Pm}{\Pr(m)}{probability, or share of travellers, choosing mode $m$}{no unit (0 to 1)}
+\defsym{GC}{GC}{generalised cost: travel time and fare added together}{minutes (min)}
+\defsym{F}{F}{fare}{Indian rupees (INR)}
+\defsym{VoT}{\mathit{VoT}}{value of time: what a traveller would pay to save one hour}{Indian rupees per hour (INR/h)}
+\defsym{beta}{\beta}{sensitivity to (log) generalised cost}{no unit}
+\defsym{sm}{s_m}{today's share of trips by mode $m$}{no unit (0 to 1)}
+\defsym{smp}{s'_m}{share of mode $m$ after the new train opens}{no unit (0 to 1)}
+\defsym{thm}{\theta_m}{similarity of mode $m$ to the new train (1 premium, 0.3 ordinary)}{no unit}
+\defsym{wnew}{w_{\mathrm{new}}}{weight of the new train in the shares}{no unit}
+\defsym{k}{k}{the new train's constant: what time and fare do not capture}{no unit (log-cost units)}
+% --- calibration
+\defsym{phi}{\phi}{share of national rail passenger-km made between our station towns}{no unit (\%)}
+\defsym{PKM}{\mathit{PKM}}{passenger-kilometres: people carried times kilometres travelled}{passenger-km (pkm)}
+\defsym{tau}{\tau}{target fall in air travel on routes under 1,000 km}{no unit (\%)}
+\defsym{gk}{g(k)}{model air loss minus the target, as a function of $k$}{no unit}
+% --- carbon
+\defsym{etr}{e_{\mathrm{train}}}{carbon dioxide from the train per passenger-kilometre}{grams of CO$_2$ per passenger-km (g/pkm)}
+\defsym{Eseat}{E_{\mathrm{seat}}}{electricity per seat-kilometre}{kilowatt-hours per seat-km (kWh/seat-km)}
+\defsym{lam}{\lambda_{\mathrm{load}}}{load factor: share of seats filled}{no unit (0 to 1)}
+\defsym{I}{I}{carbon intensity of the electricity grid}{grams of CO$_2$ per kilowatt-hour (g/kWh)}
+\defsym{eEV}{e_{\mathrm{EV}}}{carbon dioxide from an electric car per vehicle-kilometre}{grams of CO$_2$ per km (g/km)}
+\defsym{Ecar}{E_{\mathrm{car}}}{electricity an electric car uses per kilometre}{kilowatt-hours per km (kWh/km)}
+\defsym{loss}{\ell_{\mathrm{ch}}}{charging loss}{no unit (\%)}
+\defsym{ecar}{e_{\mathrm{car}}}{carbon dioxide from a car per vehicle-kilometre}{grams of CO$_2$ per km (g/km)}
+\defsym{N}{N^\ast}{people per car at which a car ties with the train}{people}
+\defsym{S}{S}{carbon dioxide saved per year}{tonnes of CO$_2$ per year (t/yr)}
+\defsym{em}{e_m}{carbon dioxide per passenger-km of mode $m$}{grams of CO$_2$ per passenger-km (g/pkm)}
+\defsym{iota}{\iota}{induced trips: new travel the line creates, as a share of its riders}{no unit (\%)}
+\defsym{B}{B}{carbon dioxide emitted to build the line}{tonnes (t), kilotonnes (kt) or megatonnes (Mt) of CO$_2$}
+\defsym{Ls}{L_s}{length of structure type $s$ (open line, viaduct, tunnel)}{kilometres (km)}
+\defsym{cs}{c_s}{carbon dioxide per km of structure type $s$}{kilotonnes of CO$_2$ per km (kt/km)}
+% --- rivers and checks
+\defsym{pv}{\mathbf p}{start of a route segment}{metres (m)}
+\defsym{rv}{\mathbf r}{direction and length of a route segment}{metres (m)}
+\defsym{qv}{\mathbf q}{start of a river segment}{metres (m)}
+\defsym{sv}{\mathbf s}{direction and length of a river segment}{metres (m)}
+\defsym{tt}{t_{\times}}{position along the route segment, 0 at its start, 1 at its end}{no unit}
+\defsym{uu}{u_{\times}}{position along the river segment}{no unit}
+\defsym{Q}{Q}{mean river flow}{cubic metres per second (m$^3$/s)}
+\defsym{wl}{w_{\mathrm{line}}}{drawn width of a river line}{points (pt), 1/72 inch}
+% --- short forms and units
+\defabbr{HSR}{HSR}{high-speed rail}
+\defabbr{pkm}{pkm}{passenger-kilometre}
+\defabbr{kWh}{kWh}{kilowatt-hour}
+\defabbr{CO2}{CO$_2$}{carbon dioxide}
+\defabbr{Mt}{Mt}{megatonne (one million tonnes)}
+\defabbr{kt}{kt}{kilotonne (one thousand tonnes)}
+\defabbr{INR}{INR}{Indian rupee}
+\defabbr{EV}{EV}{battery-electric vehicle}
+\defabbr{GHS}{GHS-POP}{Global Human Settlement population grid (European Commission, Joint Research Centre)}
+\defabbr{WB}{World Bank}{World Bank World Development Indicators}
+\defabbr{UIC}{UIC}{International Union of Railways (Union Internationale des Chemins de fer)}
+\defabbr{PPM}{PPM-5}{public performance measure: share of trains arriving within 5 minutes of the timetable}
+\defabbr{PROJ}{PROJ}{the open-source library that converts map coordinates}
+\defabbr{WGS}{WGS84}{World Geodetic System 1984, the reference ellipsoid used by GPS}
+\defabbr{ESRI}{ESRI:102028}{the Asia South Albers equal-area projection in the Esri catalogue}

@@ -1,20 +1,42 @@
 \chapter{How to read this handbook}
 \label{ch:read}
-\goal{Know how each method is laid out, and where it lives in the code.}
+\goal{Know how each method is laid out, how symbols and units are written, and where everything lives in the code.}
 
-Two plans share these methods: a high-speed loop around the island of Ireland (\texttt{island-loop}) and one
-line from Kabul to Cox's Bazar (\texttt{subcontinent-loop}). The code they share is in
-\texttt{research\_helpers.transport}, \texttt{textfit} and \texttt{statcard}; each project feeds it its own data.
+Two plans share these methods: a \ab{HSR} loop around the island of Ireland (\texttt{island-loop}) and one line from
+Kabul to Cox's Bazar (\texttt{subcontinent-loop}). The code they share is in \texttt{research\_helpers.transport},
+\texttt{textfit} and \texttt{statcard}; each project feeds it its own data.
 
-Every method below follows the same order:
+\section{How each method is laid out}\label{sec:layout}
 \begin{enumerate}
 \item \textbf{The idea} in plain words.
-\item \textbf{The symbols}, each with its unit.
-\item \textbf{The derivation}, one step per line. The grey note at the right of each line says what was done.
-\item \textbf{A worked example} with the real numbers of one of the two plans, carried to the figure that appears in
-the film or the report.
+\item \textbf{The equations}, numbered by chapter (Equation~(2.1) is the first of Chapter~2). Every number in the text
+is a link: click it to jump to the equation, table, figure or chapter.
+\item \textbf{A ``where'' list} after each equation: every symbol in it, what it stands for, and its unit, spelled
+out, even for familiar ones such as \s{v} for speed.
+\item \textbf{The derivation}, one step per line, with a grey note at the right saying what was done.
+\item \textbf{A worked example} with the real numbers of one of the plans, carried to the figure in the film or report.
 \item \textbf{Where it is in the code}, and \textbf{its limits}.
 \end{enumerate}
+Every symbol is also listed, with its unit, in Appendix~\ref{ch:symbols}; every short form in
+Appendix~\ref{ch:symbols} too. Each symbol in an equation links to its row there.
 
-Numbers in the examples come from the project outputs named beside them. Where a value is an assumption, it is called
-one, with its range.
+\section{Units and conventions}\label{sec:units}
+\begin{center}\small\begin{tabular}{@{}p{0.17\linewidth}p{0.40\linewidth}p{0.36\linewidth}@{}}\toprule
+Written & Read as & Notes\\\midrule
+m, km, mm & metre, kilometre (1,000 m), millimetre (1/1,000 m) & lengths\\
+s, min, h & second, minute, hour & times\\
+m/s & metres per second & speed; multiply by 3.6 for km/h\\
+km/h & kilometres per hour & speed\\
+m/s$^2$ & metres per second squared & acceleration: change of speed per second\\
+m$^3$/s & cubic metres per second & river flow\\
+$^\circ$, rad & degree, radian ($180^\circ=\pi$ rad) & angles\\
+\% & per cent (parts per hundred) & shares and gradients\\
+pkm & passenger-kilometre: one person carried one km & travel volume\\
+kWh & kilowatt-hour: 1,000 watts for one hour & electricity\\
+g, t, kt, Mt & gram, tonne (10$^6$ g), kilotonne (10$^3$ t), megatonne (10$^6$ t) & masses of carbon dioxide (CO$_2$)\\
+g/kWh & grams of CO$_2$ per kilowatt-hour & grid carbon intensity\\
+INR & Indian rupee & money; about 75--85 INR to one US dollar in the sources\\
+pt & point, 1/72 inch & line widths and font sizes\\\bottomrule
+\end{tabular}\end{center}
+Numbers use a comma for thousands (3,622) and a point for decimals (0.6). ``Log'' and ``ln'' mean the natural logarithm,
+base $e\approx2.718$; $\log_{10}$ is the base-10 logarithm.

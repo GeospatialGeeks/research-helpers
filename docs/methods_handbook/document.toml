@@ -7,7 +7,7 @@ engine = "xelatex"
 source = "tex"
 figures = "figures"
 defines = ["preamble"]
-chapters = ["ch_read", "ch_maps", "ch_track", "ch_run", "ch_align", "ch_ops", "ch_people", "ch_demand", "ch_calib", "ch_carbon", "ch_rivers", "ch_checks", "ch_limits"]
+chapters = ["ch_read", "ch_maps", "ch_track", "ch_run", "ch_align", "ch_ops", "ch_people", "ch_demand", "ch_calib", "ch_carbon", "ch_rivers", "ch_checks", "ch_limits", "ch_formulas", "ch_symbols"]
 [web]
 site_name = "How the rail plans are worked out"
 intro = "The maths behind two railway plans, one step per line."

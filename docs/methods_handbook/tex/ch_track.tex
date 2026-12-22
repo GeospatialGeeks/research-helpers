@@ -2,62 +2,70 @@
 \label{ch:track}
 \goal{Derive the speed a curve allows, the radius a speed needs, and the gradient limits used in the mountains.}
 
-\section{Speed on a curve}
-\paragraph{The idea.} In a curve a train needs a sideways (centripetal) force. Tilting the track (\emph{cant}) lets
-gravity supply part of it; the rest is felt by passengers as \emph{cant deficiency}. Both have comfort limits.
-
-\paragraph{Symbols.} $v$ speed (m/s), $r$ radius (m), $g=9.81\unit{m/s^2}$, $E$ cant (mm), $D$ cant deficiency (mm),
-$G$ distance between rail heads, about $1{,}500\unit{mm}$ for standard gauge.
+\section{Speed on a curve}\label{sec:curve}
+\paragraph{The idea.} In a curve a train needs a sideways push towards the centre. Raising the outer rail, the
+\sd{E}, lets gravity supply part of it; the rest is felt by passengers as \sd{D}. Both have comfort and safety limits.
 
 \paragraph{Derivation.}
-\begin{align*}
-a_c &= \frac{v^2}{r} \why{centripetal acceleration needed}\\
-a_{\text{cant}} &\approx g\,\frac{E}{G} \why{tilt angle $\approx E/G$ for small angles; gravity's sideways part}\\
-a_c - a_{\text{cant}} &= g\,\frac{D}{G} \why{the unbalanced part, felt as deficiency}\\
-\frac{v^2}{r} &= g\,\frac{E+D}{G} \why{add the two}\\
-v &= \sqrt{\frac{g\,r\,(E+D)}{G}} \why{solve for $v$}\\
-r &= \frac{G\,v^2}{g\,(E+D)} \why{or solve for $r$}
-\end{align*}
+\begin{align}
+\s{ac} &= \frac{\s{v}^2}{\s{r}} \label{eq:ac} \why{acceleration needed to follow a circle}\\
+\s{acant} &\approx \s{g}\,\frac{\s{E}}{\s{G}} \label{eq:acant} \why{tilt angle $\approx E/G$ for small angles; gravity's sideways part}\\
+\s{ac} - \s{acant} &= \s{g}\,\frac{\s{D}}{\s{G}} \label{eq:deficiency} \why{the unbalanced part, felt as deficiency}\\
+\frac{\s{v}^2}{\s{r}} &= \s{g}\,\frac{\s{E}+\s{D}}{\s{G}} \why{substitute~\eqref{eq:ac} and~\eqref{eq:acant} into~\eqref{eq:deficiency}}\\
+\s{v} &= \sqrt{\frac{\s{g}\,\s{r}\,(\s{E}+\s{D})}{\s{G}}} \label{eq:curve-speed} \why{solve for the speed}\\
+\s{r} &= \frac{\s{G}\,\s{v}^2}{\s{g}\,(\s{E}+\s{D})} \label{eq:curve-radius} \why{or solve for the radius}
+\end{align}
+\where{ac,v,r,acant,g,E,G,D}
 
-\paragraph{Worked example: the Khyber climb.} The 30 m alignment reached a smallest radius of $r=2{,}986\unit{m}$
-(\texttt{mountain\_\ldots\_summary.csv}); with $E=150$, $D=100$, $G=1{,}500$:
-\begin{align*}
-\frac{E+D}{G} &= \frac{250}{1500} = 0.16667\\
-v^2 &= 9.81\times2986\times0.16667 = 4{,}882\unit{m^2/s^2}\\
-v &= 69.9\unit{m/s} = 69.9\times3.6 = 251\unit{km/h}
-\end{align*}
-And the radius for $350\unit{km/h}$ on the plains:
-\begin{align*}
-v &= 350/3.6 = 97.22\unit{m/s}\\
-r &= \frac{1500\times97.22^2}{9.81\times250} = \frac{1500\times9452}{2452.5} = 5{,}781\unit{m}
-\end{align*}
-So plains curves must be close to 6 km in radius; existing corridors with tighter bends need easing or a new strip.
-\paragraph{Code.} \texttt{transport.curve\_speed}, \texttt{transport.radius\_for\_speed}.
+\paragraph{Worked example: the Khyber climb.} The 30 m alignment reached a smallest radius of $r=2{,}986$ m
+(\texttt{mountain\_\ldots\_summary.csv}). With $E=150$ mm, $D=100$ mm, $G=1{,}500$ mm, Equation~\eqref{eq:curve-speed}:
+\begin{align}
+\frac{E+D}{G} &= \frac{150+100}{1500} \nonumber\\
+&= 0.16667 \nonumber\\
+v^2 &= 9.81\times2986\times0.16667 \nonumber\\
+&= 4{,}882\ \mathrm{m^2/s^2} \nonumber\\
+v &= \sqrt{4882} = 69.9\ \mathrm{m/s} \nonumber\\
+&= 69.9\times3.6 = 251\ \mathrm{km/h} \label{eq:ex-khyber}
+\end{align}
+The film caps the mountain line at 160 km/h for other reasons (height and grade), so this curve is not the limit.
 
-\section{Gradients}
-\paragraph{The idea.} Grade $i$ is rise over run. A heavier grade shortens tunnels but costs speed, energy and
-braking margin. High-speed lines for passengers alone accept up to $3.5\,\%$; the plan keeps $2.5\,\%$ so freight-capable
-locomotives and fully loaded trains can still use it.
-\begin{align*}
-i &= \frac{\Delta z}{\Delta s}\why{rise over horizontal run}\\
-\Delta s_{\min} &= \frac{\Delta z}{i_{\max}} \why{shortest run that can lose a height $\Delta z$}
-\end{align*}
-\paragraph{Worked example.} From the Kabul plateau (top of rail $1{,}860\unit{m}$) down to the Peshawar end ($327\unit{m}$):
-\begin{align*}
-\Delta z &= 1860-327 = 1{,}533\unit{m}\\
-\Delta s_{\min} &= 1533/0.025 = 61{,}320\unit{m} = 61\unit{km}
-\end{align*}
-The valley floor drops faster than that in places, so the line must lengthen (loops along the valley sides) or go
-under the ground: hence 80 km of tunnel in a 248 km section.
+\paragraph{Worked example: radius for 350 km/h on the plains.} Equation~\eqref{eq:curve-radius}:
+\begin{align}
+v &= 350/3.6 = 97.22\ \mathrm{m/s} \nonumber\\
+v^2 &= 9{,}452\ \mathrm{m^2/s^2} \nonumber\\
+r &= \frac{1500\times9452}{9.81\times250} \nonumber\\
+&= \frac{14{,}178{,}000}{2{,}452.5} \nonumber\\
+&= 5{,}781\ \mathrm{m} \label{eq:ex-r350}
+\end{align}
+So plains curves must be close to 6 km in radius; bends in today's corridors that are tighter need easing or a new strip.
+(\texttt{transport.curve\_speed}, \texttt{transport.radius\_for\_speed}.)
 
-\paragraph{Smoothing the profile.} The track level follows the ground but may never be steeper than $i_{\max}$:
-\begin{align*}
-\bar z_k &= \text{mean of ground heights within } \pm 750\unit{m} \why{running mean over 1.5 km}\\
-f_k &= \operatorname{clip}\big(\bar z_k,\ f_{k-1}-i_{\max}\Delta s,\ f_{k-1}+i_{\max}\Delta s\big) \why{forward pass, $k=1,2,\ldots$}\\
-b_k &= \operatorname{clip}\big(\bar z_k,\ b_{k+1}-i_{\max}\Delta s,\ b_{k+1}+i_{\max}\Delta s\big) \why{backward pass, $k=\ldots,2,1$}\\
-\ell_k &= \tfrac12(f_k+b_k) \why{average the two, so neither end is favoured}\\
-\ell_k &\leftarrow \operatorname{clip}\big(\ell_k,\ \ell_{k-1}-i_{\max}\Delta s,\ \ell_{k-1}+i_{\max}\Delta s\big) \why{re-clamp three times: averaging can break the limit}
-\end{align*}
-The depth $\delta_k=\ell_k-z_k$ classes each step: $\delta>10\unit{m}$ (or any fill over bog or floodplain) is a viaduct,
-$\delta<-18\unit{m}$ a tunnel, the rest earthworks at grade (\texttt{transport.vertical\_alignment}, \texttt{structure\_class}).
-This is a strategic profile, not a designed one.
+\section{Gradients}\label{sec:grade}
+\paragraph{The idea.} The \sd{i} is rise over run. A steeper grade shortens tunnels but costs speed, energy and braking
+margin. Passenger-only high-speed lines accept up to 3.5\,\%; the plan keeps \s{imax}${}=2.5\,\%$ so heavy trains can still use it.
+\begin{align}
+\s{i} &= \frac{\s{dz}}{\s{ds}} \label{eq:grade}\\
+\s{ds}_{\min} &= \frac{\s{dz}}{\s{imax}} \label{eq:min-run} \why{shortest run that can lose a height $\Delta z$}
+\end{align}
+\where{i,dz,ds,imax}
+\paragraph{Worked example.} From the Kabul plateau (top of rail 1,860 m) to the Peshawar end (327 m), Equation~\eqref{eq:min-run}:
+\begin{align}
+\Delta z &= 1860-327 = 1{,}533\ \mathrm{m} \nonumber\\
+\Delta s_{\min} &= 1533/0.025 \nonumber\\
+&= 61{,}320\ \mathrm{m} = 61\ \mathrm{km} \label{eq:ex-run}
+\end{align}
+The valley floor drops faster than that in places, so the line must lengthen or go underground: hence 80 km of tunnel
+in a 248 km section.
+
+\paragraph{Smoothing the profile.} The track level follows the ground but is never steeper than \s{imax}:
+\begin{align}
+\s{zbar} &= \text{mean ground height within } \pm750\ \mathrm{m} \label{eq:smooth} \why{running mean over 1.5 km}\\
+\s{f} &= \operatorname{clip}\big(\s{zbar},\ f_{k-1}-\s{imax}\s{ds},\ f_{k-1}+\s{imax}\s{ds}\big) \label{eq:fwd} \why{forward pass, $k=1,2,\ldots$}\\
+\s{b} &= \operatorname{clip}\big(\s{zbar},\ b_{k+1}-\s{imax}\s{ds},\ b_{k+1}+\s{imax}\s{ds}\big) \label{eq:bwd} \why{backward pass}\\
+\s{ell} &= \tfrac12(\s{f}+\s{b}) \label{eq:avg} \why{average, so neither end is favoured}\\
+\s{ell} &\leftarrow \operatorname{clip}\big(\s{ell},\ \ell_{k-1}-\s{imax}\s{ds},\ \ell_{k-1}+\s{imax}\s{ds}\big) \label{eq:reclamp} \why{re-clamp three times}
+\end{align}
+\where{zbar,f,b,ell,imax,ds}
+where $\operatorname{clip}(z,\text{low},\text{high})$ returns $z$ held between the two limits. The depth \sd{delta} classes each
+step: above $+10$ m (or any fill over bog or floodplain) is a viaduct, below $-18$ m a tunnel, the rest earthworks.
+This is a strategic profile, not a designed one (\texttt{transport.vertical\_alignment}, \texttt{structure\_class}).

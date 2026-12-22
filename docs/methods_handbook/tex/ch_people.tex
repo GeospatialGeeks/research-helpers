@@ -2,23 +2,37 @@
 \label{ch:people}
 \goal{Count people within a distance of each station without losing or inventing anyone when grids change.}
 
-\section{Resampling a population grid}
-Population is a \emph{count} per cell, not a density. When cells are merged, counts must be added, never averaged:
-\begin{align*}
-P_{\text{big}} &= \sum_{i\in\text{block}} P_i \why{sum the small cells inside the big one}\\
-\sum P_{\text{big}} &= \sum P_i \why{the total is unchanged}
-\end{align*}
-Example: four 1 km cells with 1,200, 800, 0 and 4,000 people make one 2 km cell of $6{,}000$; an average would wrongly give $1{,}500$.
-The South Asia line uses GHS-POP 2025 (1 km) summed to 2 km; Ireland uses GHS-POP 2020 at 100 m warped with ``sum''.
+\section{Resampling a population grid}\label{sec:resample}
+Population on the \ab{GHS} grid is a \emph{count} per cell, not a density. When cells are merged, counts are added,
+never averaged:
+\begin{align}
+\s{P}_{\mathrm{big}} &= \sum_{i\in\text{block}} \s{Pi} \label{eq:sumcells}\\
+\sum \s{P}_{\mathrm{big}} &= \sum_i \s{Pi} \label{eq:keeptotal} \why{the total is unchanged}
+\end{align}
+\where{P,Pi}
+Example: four 1 km cells with 1,200, 800, 0 and 4,000 people become one 2 km cell of
+\begin{align}
+P_{\mathrm{big}} &= 1200+800+0+4000 = 6{,}000 \label{eq:ex-sum}
+\end{align}
+An average would wrongly give 1,500. The South Asia line uses GHS-POP 2025 (1 km) summed to 2 km cells; Ireland uses
+GHS-POP 2020 at 100 m, warped with the ``sum'' rule.
 
-\section{People within a radius}
-\begin{align*}
-P_s &= \sum_{i:\ \|x_i - x_s\|\le R} P_i \why{cells whose centre is within $R$ of the station}
-\end{align*}
-With $R=10\unit{km}$ and overlapping stations, a cell near two stations is counted for each (``within 10 km of a station'');
-the line total takes each cell once (union of discs). Result: 81.2 million people within 10 km of the 23 stations.
-A cell-centre test can be off by up to half a cell diagonal ($0.5\times2\sqrt2=1.4\unit{km}$ at 2 km cells) at the edge.
+\section{People within a radius}\label{sec:radius}
+\begin{align}
+\s{Ps} &= \sum_{i:\ \|\s{xi} - \s{xs}\|\le \s{Rr}} \s{Pi} \label{eq:catch} \why{cells whose centre lies within the radius}
+\end{align}
+\where{Ps,xi,xs,Rr}
+where $\|\cdot\|$ is the straight-line distance. For the line total, each cell is counted once even if it is near two
+stations (the union of the discs): 81.2 million people within 10 km of the 23 stations. A cell-centre test can be wrong
+by up to half a cell diagonal at the edge:
+\begin{align}
+\tfrac12\times2\ \mathrm{km}\times\sqrt2 &= 1.4\ \mathrm{km} \label{eq:ex-edge}
+\end{align}
 
-\section{Nearest station (catchments)}
-Each person is assigned to the nearest station by a k-d tree query; the straight distance is turned into a road
-distance with a detour factor $1.3$: $d_{\text{road}} = 1.3\,d_{\text{straight}}$ (\texttt{transport.nearest\_assign}).
+\section{Nearest station}\label{sec:nearest}
+Each person is assigned to the nearest station by a k-d tree search (a data structure that finds nearest points quickly);
+the straight distance becomes a road distance with a detour factor of 1.3:
+\begin{align}
+d_{\mathrm{road}} &= 1.3\,d_{\mathrm{straight}} \label{eq:detour}
+\end{align}
+where $d$ is distance in kilometres (\texttt{transport.nearest\_assign}).

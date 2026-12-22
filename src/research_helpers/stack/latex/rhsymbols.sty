@@ -1,0 +1,26 @@
+% Symbols, units and short forms: every one is defined once, spelled out in full at first use, listed after each
+% equation that uses it, and gathered in a linked table at the back. Links are visible (coloured), not hidden.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{rhsymbols}[2026/12/22 symbols, units and abbreviations with first-use full forms]
+\RequirePackage{etoolbox,hyperref,booktabs,longtable,xcolor}
+\AtBeginDocument{\hypersetup{colorlinks=true,linkcolor=rhaccent,citecolor=rhaccent,urlcolor=rhaccent}}
+\newcommand{\rhsymlist}{}\newcommand{\rhabbrlist}{}
+% \defsym{key}{symbol in math}{what it is, in words}{unit in words and symbol, or empty}
+\newcommand{\defsym}[4]{\csgdef{rhs@#1@s}{#2}\csgdef{rhs@#1@d}{#3}\csgdef{rhs@#1@u}{#4}\listgadd{\rhsymlist}{#1}}
+% \s{key}: the symbol, linked to its row in the table (works in text and in maths)
+\newrobustcmd{\s}[1]{\ifcsdef{rhs@#1@s}{\hyperlink{sym:#1}{\ensuremath{\csuse{rhs@#1@s}}}}{\textbf{??#1}}}
+% \sd{key}: in prose; the first time, the symbol with its full description and unit, then only the symbol
+\newrobustcmd{\sd}[1]{\ifcsdef{rhs@#1@used}{\s{#1}}{\csgdef{rhs@#1@used}{}\s{#1} (\csuse{rhs@#1@d}\ifcsempty{rhs@#1@u}{}{, in \csuse{rhs@#1@u}})}}
+% \where{k1,k2,...}: a vertical list after an equation, every symbol with description and unit
+\newcommand{\rhwhereitem}[1]{\item[\s{#1}] \csuse{rhs@#1@d}\ifcsempty{rhs@#1@u}{}{ (\csuse{rhs@#1@u})}\csgdef{rhs@#1@used}{}}
+\newcommand{\where}[1]{\par\vspace{-0.3em}\noindent{\small where}\vspace{-0.4em}\begin{list}{}{\small\setlength{\leftmargin}{3.2em}\setlength{\labelwidth}{2.8em}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}\renewcommand{\makelabel}[1]{##1\hfil}}\forcsvlist{\rhwhereitem}{#1}\end{list}}
+% \defabbr{key}{short}{full}: \ab{key} gives "full (short)" the first time, then "short"; units count as abbreviations
+\newcommand{\defabbr}[3]{\csgdef{rha@#1@s}{#2}\csgdef{rha@#1@f}{#3}\listgadd{\rhabbrlist}{#1}}
+\newrobustcmd{\ab}[1]{\ifcsdef{rha@#1@used}{\hyperlink{abbr:#1}{\csuse{rha@#1@s}}}{\csgdef{rha@#1@used}{}\csuse{rha@#1@f} (\hyperlink{abbr:#1}{\csuse{rha@#1@s}})}}
+% tables at the back
+\newcommand{\rhsymrow}[1]{\hypertarget{sym:#1}{\ensuremath{\csuse{rhs@#1@s}}} & \csuse{rhs@#1@d} & \csuse{rhs@#1@u}\\}
+\newcommand{\printsymbols}{\begin{longtable}{@{}lp{0.55\linewidth}p{0.28\linewidth}@{}}\toprule Symbol & Meaning & Unit\\\midrule\endhead\forlistloop{\rhsymrow}{\rhsymlist}\bottomrule\end{longtable}}
+\newcommand{\rhabbrrow}[1]{\hypertarget{abbr:#1}{\csuse{rha@#1@s}} & \csuse{rha@#1@f}\\}
+\newcommand{\printabbrs}{\begin{longtable}{@{}lp{0.75\linewidth}@{}}\toprule Short form & In full\\\midrule\endhead\forlistloop{\rhabbrrow}{\rhabbrlist}\bottomrule\end{longtable}}
+% \why{reason}: the grey note at the right of a derivation line
+\providecommand{\why}[1]{&&\text{\small\color{gray}#1}}

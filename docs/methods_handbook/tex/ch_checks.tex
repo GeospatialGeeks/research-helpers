@@ -2,11 +2,13 @@
 \label{ch:checks}
 \goal{Know how text overlap, empty space and the map key are tested on every still.}
 
-\section{Do two labels overlap?}
+\section{Do two labels overlap?}\label{sec:overlap}
 Each label's box is $[x_0,x_1]\times[y_0,y_1]$ in pixels. Two boxes $A$, $B$ overlap only if they overlap on both axes:
-\begin{align*}
-\text{overlap} &\iff \big(A_{x0}<B_{x1}\ \wedge\ B_{x0}<A_{x1}\big)\ \wedge\ \big(A_{y0}<B_{y1}\ \wedge\ B_{y0}<A_{y1}\big)
-\end{align*}
+\begin{align}
+\text{overlap} &\iff \big(A_{x0}<B_{x1}\ \wedge\ B_{x0}<A_{x1}\big)\ \wedge\ \big(A_{y0}<B_{y1}\ \wedge\ B_{y0}<A_{y1}\big) \label{eq:overlap}
+\end{align}
+where $x_0,x_1$ are a box's left and right edges and $y_0,y_1$ its bottom and top, in pixels; $\wedge$ means ``and'' and
+$\iff$ ``exactly when''.
 Example: $A=[100,300]\times[50,80]$, $B=[280,400]\times[70,100]$: $100<400$, $280<300$, $50<100$, $70<80$, so they overlap
 (by $20\times10$ px). \texttt{textfit.check} also flags text outside the figure and text crossing a frame line.
 
