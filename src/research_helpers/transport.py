@@ -216,3 +216,61 @@ def delay_propagation(run_s, slack_s, p_delay=0.05, mean_delay_s=180.0, n=2000, 
 def section_utilisation(trains_per_hour, headway_min=3.0, buffer=1.25):
     """UIC 406-style occupancy: trains x minimum headway x buffer / 60. Above ~0.75 on mixed lines is congested."""
     return trains_per_hour * headway_min * buffer / 60.0
+
+
+# ---------------------------------------------------------------- mode choice and carbon (shared by island-loop and subcontinent-loop)
+def pivot_logit(base_shares, gc_new, gc_ref, beta, ref="rail"):
+    """Incremental (pivot-point) logit: a new mode enters beside `ref` with weight s_ref * exp(-beta (GC_new - GC_ref));
+    every existing mode keeps its weight. Returns {mode: share} including "new". No induced trips."""
+    w = {m: np.asarray(s, float) for m, s in base_shares.items()}
+    w["new"] = w[ref] * np.exp(-beta * (np.asarray(gc_new) - np.asarray(gc_ref)))
+    tot = sum(w.values())
+    return {m: v / tot for m, v in w.items()}
+
+
+def diverted_pkm(trips, dist_km, base_shares, new_shares):
+    """Passenger-km each existing mode loses to the new one."""
+    return {m: float((np.asarray(trips) * (np.asarray(base_shares[m]) - new_shares[m]) * dist_km).sum()) for m in base_shares}
+
+
+def train_g_pkm(kwh_per_seat_km, load_factor, grid_g_kwh):
+    """g CO2 per passenger-km of an electric train: energy per seat-km / seats filled x grid intensity."""
+    return kwh_per_seat_km / load_factor * grid_g_kwh
+
+
+def ev_g_vkm(kwh_per_km, grid_g_kwh, charging_loss=0.12):
+    """g CO2 per vehicle-km of a battery-electric car on the same grid."""
+    return kwh_per_km * (1 + charging_loss) * grid_g_kwh
+
+
+def breakeven_occupancy(car_g_vkm, train_g_per_pkm):
+    """People per car at which the car matches the train per passenger-km."""
+    return car_g_vkm / max(train_g_per_pkm, 1e-9)
+
+
+def build_co2_t(km_by_structure, kt_per_km):
+    """Construction CO2 (t) from km of each structure (open, viaduct, tunnel...) and kt CO2 per km for each."""
+    return sum(km_by_structure[k] * kt_per_km[k] * 1e3 for k in km_by_structure)
+
+
+def payback_years(build_t, saved_t_per_year):
+    """Years for yearly savings to repay construction carbon (inf if nothing is saved)."""
+    return build_t / saved_t_per_year if saved_t_per_year > 0 else float("inf")
+
+
+def pivot_logit_multi(base_shares, gc_new, gc_modes, beta, similarity=None):
+    """Pivot-point logit where the new mode competes with every existing mode, not one reference:
+    weight_new = sum_m theta_m s_m exp(-beta (GC_new - GC_m)) / sum_m theta_m s_m * sum_m s_m, theta = similarity to the new
+    mode (premium modes ~1, ordinary ~0.3). Existing modes keep their weights. Returns {mode: share} with "new"."""
+    th = similarity or {m: 1.0 for m in base_shares}
+    w = {m: np.asarray(s, float) for m, s in base_shares.items()}
+    num = sum(th[m] * w[m] * np.exp(-beta * (np.asarray(gc_new) - np.asarray(gc_modes[m]))) for m in w)
+    den = sum(th[m] * w[m] for m in w)
+    w["new"] = num / np.where(den > 0, den, 1) * sum(w[m] for m in base_shares)
+    tot = sum(w.values())
+    return {m: v / tot for m, v in w.items()}
+
+
+def outside_view(value, shortfall=0.5):
+    """Reference-class correction (Flyvbjerg et al.): rail traffic averaged ~51 % below forecast."""
+    return value * (1 - shortfall)

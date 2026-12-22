@@ -1,0 +1,20 @@
+# High-speed rail: what the literature says about our methods (Dec 2026)
+
+Shared by island-loop and subcontinent-loop. Each row: finding, source, gap in our method, fix.
+
+| Finding | Source | Gap in our method | Fix |
+|---|---|---|---|
+| Rail ridership forecasts are too high in 9 of 10 projects; actual traffic on average 51 % below forecast; no improvement over 30 years. Remedy: reference class forecasting. | Flyvbjerg et al., World Bank WPS 3781 (https://documents1.worldbank.org/curated/en/968761468141298118/pdf/wps3781.pdf); Flyvbjerg, "From Nobel Prize to project management" (https://arxiv.org/pdf/1302.3642) | Our medians are model outputs with no correction for optimism bias. | Report an "outside view" case: trips x 0.5 (reference-class median shortfall), and carry it into car-km, CO2 and payback. Both projects. |
+| Indian conventional-train travellers would pay about INR 300 more per hour saved; acceptable HSR fare INR 3.25-5.25 per km (Mumbai-Ahmedabad). | WTP study, TRID 1759621 (https://trid.trb.org/view/1759621) | South Asia value of time 80-250 and fare 2-4 per km are below this evidence. | Use VoT ~ U(200, 400) and fare ~ U(3.25, 5.25) INR/km for India; Pakistan/Bangladesh scaled by income. |
+| ~98 % of surveyed passengers say they would shift, far fewer would pay; ~69 % of luxury-bus riders would shift and pay. | JICA Mumbai-Ahmedabad feasibility (https://www.jica.go.jp/english/our_work/social_environmental/id/asia/south/india/c8h0vm00009v1ylc-att/c8h0vm0000bzv95n.pdf) | Bus split is not by class: premium (AC/luxury) bus riders switch far more than ordinary bus riders. | Split bus into premium and ordinary, and rail into AC and non-AC classes, with separate weights. |
+| HSR entry cut air demand on Chinese routes by ~27 % on average; 34-45 % on Beijing-Shanghai and Wuhan-Guangzhou; strongest below 1,000 km, and can add air traffic above 1,000 km. | PMC7127363, PMC7112375; Zhang, Graham & Wong 2018, TR-A 118 (https://econpapers.repec.org/RePEc:eee:transa:v:118:y:2018:i:c:p:191-215) | Our air diversion is not checked against this. | Check: modelled air loss by distance band against 27-45 % (<1,000 km) and ~0 beyond. |
+| Intercity demand in China was considerably induced by HSR capacity and speed. | PMC7127363 | We assume no induced trips (conservative for riders, but induced trips also add emissions and reduce savings per rider). | Add an induced-trip range (0-20 %) counted as extra emissions, not savings. |
+| California HSR: construction ~2.4 Mt CO2 (SF-Anaheim), 80 % from materials; GHG payback 20-30 years in one study, ~6 years in another; most sensitive to car trips shifted. Houston-Dallas: 94 % of infrastructure life-cycle GHG is construction. | Chester & Horvath 2012, ERL 7 034012 (https://iopscience.iop.org/article/10.1088/1748-9326/7/3/034012/meta); TRID 1105061 (https://trid.trb.org/View/1105061) | Our build carbon per km is a range, not tied to materials quantities in South Asia (Ireland does use materials). | Use Ireland's materials method (concrete, steel by structure) for South Asia too; cite California per-km as a check. |
+| Faster lines need more energy-intensive construction (pre-use vs in-use trade-off). | Chinese HSR LCA (via search; Nature Comms Earth & Env s43247-023-00972-6, https://link.springer.com/10.1038/s43247-023-00972-6) | We fix 350 km/h without testing a 250 km/h case for carbon. | Run 250 vs 350 km/h: build CO2, energy, time, riders. Ireland already has a 250 variant. |
+
+## Other gaps we know of (not from this search)
+- Calibration of South Asia on national rail pkm (old years); needs corridor counts.
+- Freight: freeing today's lines for goods moves lorries to rail, a large saving not counted in either project.
+- Climate risk: floods (Indo-Gangetic plain, Bangladesh), heat (rail buckling), earthquakes (Khyber, Himalaya foothills) — design and cost, not yet modelled.
+- Land and displacement: people and farmland under new alignments; not counted.
+- Equity: fare affordability vs income (South Asia), and service to places off the line (Ireland west coast comment).
