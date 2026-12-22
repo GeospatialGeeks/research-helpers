@@ -108,14 +108,32 @@ def _ieee(d):
 """
 
 
-def _book(style, klass="report"):
+PRINT = r"""
+\usepackage{etoolbox}\geometry{margin=13mm,top=12mm,bottom=14mm,footskip=6mm}
+\makeatletter
+\patchcmd{\chapter}{\if@openright\cleardoublepage\else\clearpage\fi}{\par\addvspace{1.2em}}{}{}
+\renewcommand\part[1]{\par\addvspace{1.6em}\refstepcounter{part}\addcontentsline{toc}{part}{\thepart\hspace{1em}#1}%
+  {\noindent\large\bfseries\MakeUppercase{Part \thepart: #1}\par}\nobreak\vspace{0.4em}\hrule\nobreak\vspace{0.6em}}
+\def\@makechapterhead#1{{\noindent\Large\bfseries\ifnum\c@secnumdepth>\m@ne\thechapter\hspace{0.6em}\fi#1\par\nobreak\vspace{0.5em}}}
+\def\@makeschapterhead#1{{\noindent\Large\bfseries#1\par\nobreak\vspace{0.5em}}}
+\renewcommand*\l@section{\@dottedtocline{1}{1.5em}{2.8em}}
+\makeatother
+\AtBeginDocument{\selectcolormodel{gray}\hypersetup{allcolors=black}}
+\setlength{\parskip}{0.25em}\setlength{\textfloatsep}{6pt}\setlength{\intextsep}{6pt}\setlength{\floatsep}{6pt}
+\setlength{\abovecaptionskip}{3pt}\setlength{\belowcaptionskip}{0pt}
+\usepackage{enumitem}\setlist{topsep=2pt,itemsep=1pt,parsep=0pt}
+\usepackage{titlesec}\titlespacing*{\section}{0pt}{0.9em}{0.35em}\titlespacing*{\subsection}{0pt}{0.7em}{0.25em}\titlespacing*{\paragraph}{0pt}{0.5em}{0.6em}
+"""
+
+
+def _book(style, klass="report", compact=False):
     """Front matter maker for a book-like layout."""
     def make(d):
         """Title, contents and front matter of a book-like document."""
         toc = "\\tableofcontents\n" if d.get("contents", True) else ""
         date = d.get("date", datetime.date.today().strftime("%d %B %Y").lstrip("0"))
-        return f"""\\documentclass[11pt,a4paper]{{{klass}}}
-{BOOK}{d['_extra']}\\graphicspath{{{d['_graphics']}}}
+        return f"""\\documentclass[{'10pt' if compact else '11pt'},a4paper]{{{klass}}}
+{BOOK}{d['_extra']}{PRINT if compact else ''}\\graphicspath{{{d['_graphics']}}}
 \\begin{{document}}
 \\rhtitle{style}{{{d['title']}}}{{{d.get('subtitle', '')}}}{{{d.get('author', '')}}}{{{date}}}
 {toc}{d['_body']}
@@ -125,7 +143,7 @@ def _book(style, klass="report"):
     return make
 
 
-BOOK_LAYOUTS = ("manual", "pamphlet", "report")
+BOOK_LAYOUTS = ("manual", "print", "pamphlet", "report")
 
 
 def _derive(d):
@@ -167,6 +185,7 @@ LAYOUTS = {
     "elsevier-print": (lambda d: _elsevier("final,5p,times,twocolumn,authoryear", d), "Two columns, as it would look in print", ["elsarticle"]),
     "ieee": (_ieee, "IEEE conference, two columns, numbered citations", ["ieeetran"]),
     "manual": (_book("manual"), "Guide, tutorial or documentation", []),
+    "print": (_book("manual", compact=True), "The same guide set compact for printing in black and white: small margins, no page breaks between chapters", []),
     "pamphlet": (_book("pamphlet"), "Long essay with a centred title page; chapters become its web pages", []),
     "report": (_book("plain", "article"), "Working record, with a compact title", []),
     "own": (None, "The project's own main file, for a required template such as a thesis class", []),
@@ -256,7 +275,7 @@ def pdf(project, *wanted):
         # one chapter file serves every layout: where the class has no \chapter (article), it becomes \section
         extra.insert(0, r"\makeatletter\@ifundefined{chapter}{\let\chapter\section}{}\makeatother")
         d["_extra"] = "\n".join(extra) + "\n"
-        parts = d.get("chapters") if name == "manual" and d.get("chapters") else [d["body"]] if d.get("body") else d.get("chapters", ["body"])
+        parts = d.get("chapters") if name in ("manual", "print") and d.get("chapters") else [d["body"]] if d.get("body") else d.get("chapters", ["body"])
         d["_body"] = "\n".join(f"\\input{{{c}}}" for c in parts)
         bibfile = d.get("bibliography")
         if bibfile:

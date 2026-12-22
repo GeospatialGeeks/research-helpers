@@ -49,9 +49,8 @@ Time and money are put in one unit, minutes:
 \where{GC,F,VoT}
 with the three times in minutes: on board, getting to and from the station, and waiting. Fares are in \ab{INR}.
 \paragraph{Why the log form.} With $V=-\beta\,GC$ a fixed minute saving counts the same on every trip, so on long trips the
-differences grow to hundreds of minutes and the choice becomes all-or-nothing. The first version of the South Asia model
-did exactly this: on Delhi--Kolkata the new train took 99.9\,\% of trips. Writing out this example found the fault. The
-model now uses $V=-\beta\ln GC$, with \sd{beta}, so a 10\,\% saving counts the same on a 300 km or a 1,700 km trip:
+differences grow to hundreds of minutes and the choice becomes all-or-nothing: on Delhi--Kolkata the new train would
+take 99.9\,\% of trips, a share no fast line anywhere has reached. The model therefore uses $V=-\beta\ln GC$, with \sd{beta}, so a 10\,\% saving counts the same on a 300 km or a 1,700 km trip:
 \begin{align}
 V_m - V_n &= -\beta\big(\ln GC_m-\ln GC_n\big) \nonumber\\
 &= -\beta\ln\frac{GC_m}{GC_n} \label{eq:logcost} \why{only cost ratios matter}
