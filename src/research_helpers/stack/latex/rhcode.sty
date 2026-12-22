@@ -1,0 +1,12 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{rhcode}[2026/12/22 notebook-style code cells and their real output]
+\RequirePackage{listings,xcolor}
+\definecolor{rhcodebg}{HTML}{F6F4EE}\definecolor{rhoutbg}{HTML}{FFFFFF}
+\definecolor{rhkw}{HTML}{1F4E79}\definecolor{rhcom}{HTML}{5E6B5E}\definecolor{rhstr}{HTML}{8A3B12}
+\lstdefinestyle{rhcode}{language=Python,basicstyle=\ttfamily\small,backgroundcolor=\color{rhcodebg},keywordstyle=\color{rhkw}\bfseries,
+  commentstyle=\color{rhcom}\itshape,stringstyle=\color{rhstr},frame=l,framerule=2pt,rulecolor=\color{rhkw},breaklines=true,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,upquote=true,xleftmargin=6pt,aboveskip=6pt,belowskip=2pt,
+  literate={–}{{-}}1 {—}{{-}}1 {’}{{'}}1}
+\lstdefinestyle{rhout}{basicstyle=\ttfamily\small,backgroundcolor=\color{rhoutbg},frame=single,rulecolor=\color{black!25},breaklines=true,
+  columns=fullflexible,keepspaces=true,xleftmargin=6pt,aboveskip=2pt,belowskip=8pt}
+\endinput
