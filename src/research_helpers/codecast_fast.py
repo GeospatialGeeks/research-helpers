@@ -66,6 +66,7 @@ class Layout:
     code_w: int = 880
     pane_y0: int = 78
     pane_y1: int = 1028
+    split_y: int | None = None           # vertical (9:16) layout: code above this y, output below
     comment_col: int | None = None       # "aligned": the column comments start at (characters)
 
 
@@ -113,23 +114,29 @@ class Painter:
         self.mono = _font(MONO, L.font_px)
         self.cw = self.mono.getlength("M")
         self.lh = int(L.font_px * 1.42)
-        self.maxc = int((L.code_w - 70) / self.cw)
-        self.max_rows = (L.pane_y1 - L.pane_y0 - 70) // self.lh
+        if L.split_y:
+            self.cbox = (L.code_x0, L.pane_y0, L.W - L.code_x0, L.split_y)
+            self.obox = (L.code_x0, L.split_y + 24, L.W - L.code_x0, L.pane_y1)
+        else:
+            self.cbox = (L.code_x0, L.pane_y0, L.code_x0 + L.code_w, L.pane_y1)
+            self.obox = (L.code_x0 + L.code_w + 32, L.pane_y0, L.W - L.code_x0, L.pane_y1)
+        self.maxc = int((self.cbox[2] - self.cbox[0] - 70) / self.cw)
+        self.max_rows = (self.cbox[3] - self.cbox[1] - 70) // self.lh
         base = Image.new("RGB", (L.W, L.H), THEME["bg"]); d = ImageDraw.Draw(base)
         small = _font(SANS, 18)
-        if L.header: d.text((L.code_x0, 40), L.header, font=_font(SANS_B, 30), fill=THEME["text"], anchor="lm")
-        if L.footer: d.text((L.code_x0, L.H - 24), L.footer, font=_font(SANS, 17), fill="#6b6b70", anchor="lm")
-        _window(d, L.code_x0, L.pane_y0, L.code_x0 + L.code_w, L.pane_y1, L.title, small)
-        self.rx0 = L.code_x0 + L.code_w + 32
-        _window(d, self.rx0, L.pane_y0, L.W - L.code_x0, L.pane_y1, L.out_title, small)
+        if L.header: d.multiline_text((L.code_x0, 40 - 19 * L.header.count("\n") - 19), L.header, font=_font(SANS_B, 30), fill=THEME["text"], spacing=6)
+        if L.footer: d.multiline_text((L.code_x0, L.H - 44 - 11 * L.footer.count("\n")), L.footer, font=_font(SANS, 17), fill="#6b6b70", spacing=4)
+        _window(d, *self.cbox, L.title, small)
+        self.rx0 = self.obox[0]
+        _window(d, *self.obox, L.out_title, small)
         self.base = base
-        self.result_box = (self.rx0 + 18, L.pane_y0 + 60, L.W - L.code_x0 - 18, L.pane_y1 - 120)
+        o = self.obox; self.result_box = (o[0] + 18, o[1] + 60, o[2] - 18, o[3] - 120)
 
     def result_panel(self, res, step_label=""):
         """Pre-draw a result (text or image) plus its caption into the right pane, once."""
         L = self.L; x0, y0, x1, y1 = self.result_box
-        panel = Image.new("RGB", (L.W - L.code_x0 - 4 - self.rx0, L.pane_y1 - L.pane_y0 - 50), THEME["win"])
-        d = ImageDraw.Draw(panel); ox, oy = self.rx0 + 2, L.pane_y0 + 48
+        o = self.obox; panel = Image.new("RGB", (o[2] - o[0] - 4, o[3] - o[1] - 50), THEME["win"])
+        d = ImageDraw.Draw(panel); ox, oy = o[0] + 2, o[1] + 48
         if res is not None:
             kind, payload, note = res
             if kind == "text":
@@ -153,11 +160,11 @@ class Painter:
 
     def frame(self, rows, panel, cursor_row=None, cursor_x=None):
         img = self.base.copy(); d = ImageDraw.Draw(img); L = self.L
-        if panel is not None: img.paste(panel, (self.rx0 + 2, L.pane_y0 + 48))
-        y = L.pane_y0 + 62; xc = L.code_x0 + 64
+        if panel is not None: img.paste(panel, (self.obox[0] + 2, self.obox[1] + 48))
+        y = self.cbox[1] + 62; xc = self.cbox[0] + 64
         for num, row in rows[-self.max_rows:]:
             if row is None:
-                d.line([xc, y + self.lh // 2, L.code_x0 + L.code_w - 24, y + self.lh // 2], fill=THEME["edge"], width=1)
+                d.line([xc, y + self.lh // 2, self.cbox[2] - 24, y + self.lh // 2], fill=THEME["edge"], width=1)
                 y += self.lh; continue
             if num: d.text((xc - 14, y), f"{num}", font=self.mono, fill="#b0b0b4", anchor="ra")
             x = xc
@@ -165,7 +172,7 @@ class Painter:
                 d.text((x, y), txt, font=self.mono, fill=col); x += self.cw * len(txt)
             y += self.lh
         if cursor_row is not None:
-            yy = L.pane_y0 + 62 + min(len(rows), self.max_rows) * self.lh - self.lh
+            yy = self.cbox[1] + 62 + min(len(rows), self.max_rows) * self.lh - self.lh
             d.rectangle([cursor_x, yy + 2, cursor_x + 2, yy + self.lh - 4], fill=THEME["cursor"])
         return img
 
