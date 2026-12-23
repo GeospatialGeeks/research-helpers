@@ -48,6 +48,7 @@ class Step:
     show: Callable | None = None
     note: str = ""
     hold_s: float = 3.0
+    think_s: float = 0.6          # pause before typing the step: the coder reads the last result and thinks
 
 
 def _window(fig, x, y, w, h, title):
@@ -188,7 +189,7 @@ def _result_image(show, ns, size):
 
 
 def render(steps, out, title="lab.py", fps=30, chars_per_frame=3, size=(1920, 1080), max_lines=34, font=12.5,
-           out_title="output", header="", footer="", n_workers=None):
+           out_title="output", header="", footer="", n_workers=None, comment_pause_s=0.7):
     """Run the steps in order (one shared namespace), then draw the frames in parallel worker processes, each encoding
     its own clip (Quick Sync if available), and join the clips losslessly."""
     import multiprocessing as mp, tempfile
@@ -203,6 +204,7 @@ def render(steps, out, title="lab.py", fps=30, chars_per_frame=3, size=(1920, 10
     for st in steps:
         if typed:
             typed.append(None)
+        if st.think_s: plan.append((len(typed), None, cur, True, int(st.think_s * fps)))
         for ln in _code_lines(st.code):
             flat = "".join(t for t, _ in ln)
             n = 0
@@ -215,6 +217,8 @@ def render(steps, out, title="lab.py", fps=30, chars_per_frame=3, size=(1920, 10
                 plan.append((len(typed), part, cur, True, 1))
                 if n >= len(flat): break
             typed.append(ln)
+            if flat.lstrip().startswith("#") and comment_pause_s:     # pause after a comment: the plan before the code
+                plan.append((len(typed), None, cur, True, int(comment_pause_s * fps)))
         exec(st.code, ns)
         cur = None
         if st.show is not None:
