@@ -22,8 +22,31 @@ OFF_X, OFF_Y = -4000, 0                                # off the visible desktop
 SWP_NOACTIVATE, SWP_NOZORDER = 0x0010, 0x0004
 
 
+def own_window(cmd_part, timeout=30):
+    """The visible window of a process we started, found by a unique part of its command line (a temporary profile
+    folder, say). Use this, not find(), for apps the person may also have open (Firefox, Explorer): a title match can
+    take their own window off-screen."""
+    import psutil
+    key = cmd_part.replace("/", "\\").lower(); t0 = time.time()
+    while time.time() - t0 < timeout:
+        pids = {q.pid for q in psutil.process_iter(["cmdline"])
+                if q.info["cmdline"] and key in " ".join(q.info["cmdline"]).replace("/", "\\").lower()}
+        hits = []
+
+        def cb(h, _):
+            q = wintypes.DWORD(); user32.GetWindowThreadProcessId(h, ctypes.byref(q))
+            if q.value in pids and user32.IsWindowVisible(h) and user32.GetWindowTextLengthW(h): hits.append(h)
+            return True
+        user32.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)(cb), 0)
+        if hits:
+            return hits[0]
+        time.sleep(0.5)
+    raise RuntimeError(f"no window of a process started with {cmd_part!r}")
+
+
 def find(title_part, timeout=20, cls=None):
-    """Top-level window whose title contains title_part."""
+    """Top-level window whose title contains title_part. Only for windows nobody else has open (an installer); for
+    browsers and Explorer use own_window()."""
     t0 = time.time()
     found = []
     while time.time() - t0 < timeout:
