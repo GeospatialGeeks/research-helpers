@@ -188,7 +188,7 @@ def _font(size, bold=False):
 
 class Canvas:
     def __init__(self, size, scale):
-        self.W, self.H = size; self.s = scale
+        self.W, self.H = size; self.s = scale; self.avoid = []
         self.sp = {k: _sprite(v, scale) for k, v in POINTERS.items()}
         self.arrow, self.glass = self.sp["arrow"], self.sp["glass"]
         self.f = _font(int(13 * scale)); self.fb = _font(int(13 * scale), True)
@@ -202,6 +202,22 @@ class Canvas:
     def bevel(self, d, box):                         # raised Windows 95 edge
         x0, y0, x1, y1 = box
         d.line([(x0, y1), (x0, y0), (x1, y0)], fill=HI, width=max(1, self.s)); d.line([(x0, y1), (x1, y1), (x1, y0)], fill=SHADOW, width=max(1, self.s))
+
+    def tip_size(self, d, text, font=None, maxw=None):
+        font = font or self.f; pad = 6 * self.s
+        lines = _wrap(d, text, font, maxw or self.W * 0.55); lh = font.size * 1.3
+        return max(d.textlength(l, font=font) for l in lines) + 2 * pad, lh * len(lines) + 2 * pad
+
+    def caption_xy(self, d, text, cur):
+        """Where the caption goes: the first of bottom left, bottom right, top left whose box keeps clear of the
+        cursor and of every point in self.avoid (the step's click and drop targets), so it never hides them."""
+        w, h = self.tip_size(d, text, maxw=self.W * 0.62); m = 30 * self.s
+        pts = list(self.avoid) + ([tuple(cur)] if cur is not None else [])
+        y_b = self.H - 90 * self.s
+        for x, y in ((24, y_b), (self.W - w - 8, y_b), (24, 24 * self.s), (self.W - w - 8, 24 * self.s)):
+            y = min(y, self.H - h - 8)
+            if not any(x - m <= px <= x + w + m and y - m <= py <= y + h + m for px, py in pts): return x, y
+        return 24, y_b
 
     def tooltip(self, d, xy, text, font=None, maxw=None):
         font = font or self.f; pad = 6 * self.s
@@ -241,9 +257,8 @@ class Canvas:
             for x in range(int(x0), int(x1), 2 * self.s): d.point([(x, y0), (x, y1)], fill=INK)
             for y in range(int(y0), int(y1), 2 * self.s): d.point([(x0, y), (x1, y)], fill=INK)
         if typed: self.tooltip(d, (cur[0] + 18 * self.s, cur[1] + 22 * self.s), typed + "\u258c", self.fb)
-        if caption:                                   # bottom left, unless the cursor works there: then bottom right
-            near = cur is not None and cur[0] < self.W * 0.65 and cur[1] > self.H * 0.55
-            self.tooltip(d, (self.W if near else 24, self.H - 90 * self.s), caption, maxw=self.W * 0.62)
+        if caption:                                   # a corner clear of the cursor and the step's targets
+            self.tooltip(d, self.caption_xy(d, caption, cur), caption, maxw=self.W * 0.62)
         if note: self.note(d, *note)
         sp = self.sp.get(kind, self.arrow)
         if press != 1.0:                              # button travel: the arrow sinks (press) or springs (release)
@@ -298,6 +313,7 @@ def render(steps, out, size=(1920, 1080), fps=24, scale=None, start=None, speed=
     for st in steps:
         base, k, ox, oy = C.fit(st.image)
         PT = dict(kind=st.pointer, badge=st.badge); TX = dict(caption=st.caption, note=st.note)
+        C.avoid = [(ox + q[0] * k, oy + q[1] * k) for q in (st.to, st.drag_to) if q is not None]   # caption keeps clear
         if st.prev_image is not None and prev is None: prev = C.fit(st.prev_image)[0]
         view = (st.zoom or st.pan_by) and prev is not None   # a map move: travel over the old view, then move it
         if st.to is not None:
