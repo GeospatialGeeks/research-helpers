@@ -15,7 +15,7 @@ longer moves); clicks give a ripple and a click sound; each typed character give
 and timing, as real typing has.
 """
 from __future__ import annotations
-import math, random, shutil, subprocess, tempfile, wave
+import json, math, random, shutil, subprocess, tempfile, wave
 from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
@@ -63,19 +63,21 @@ def _cursor(d, x, y, s=1.4, pressed=False):
     d.polygon(pts, fill="white" if not pressed else "#dfe8ff", outline="black", width=2)
 
 
-def _hand(d, x, y, closed=False, s=1.25):
-    """The pan cursor: an open hand, or a fist while the button is held. (x, y) is the centre of the palm."""
-    k = lambda a, b, c, e: [x + a * s, y + b * s, x + c * s, y + e * s]
-    ol, fill = "black", "white"
-    if closed:
-        for i in range(4): d.rounded_rectangle(k(-11 + i * 6, -12, -5 + i * 6, -2), 3, fill=fill, outline=ol, width=2)
-    else:
-        for i, top in enumerate((-22, -26, -25, -20)):
-            d.rounded_rectangle(k(-11 + i * 6, top, -5 + i * 6, -2), 3, fill=fill, outline=ol, width=2)
-        d.rounded_rectangle(k(-19, -6, -9, 0), 3, fill=fill, outline=ol, width=2)        # thumb
-    d.rounded_rectangle(k(-12, -6, 13, 12), 6, fill=fill, outline=ol, width=2)          # palm
-    if not closed:
-        for i in range(1, 4): d.line(k(-11 + i * 6, -4, -11 + i * 6, -1), fill=fill, width=3)
+_CUR = Path(__file__).resolve().parents[2] / "assets" / "cursors"   # real Qt cursors, saved from QGIS (tools/grab_qt_cursors.py)
+_HANDS = {}
+
+
+def _hand(img, x, y, closed=False, scale=1.3, name=None):
+    """Paste a real cursor with its hotspot at (x, y): QGIS's pan hand (Qt's open hand, closed while pressed), or
+    name="arrow" for the Windows 11 arrow (aero_arrow.cur, 48 px, the size Windows uses at 150 % scaling)."""
+    name = name or ("closed_hand" if closed else "open_hand")
+    if name not in _HANDS:
+        im = Image.open(_CUR / f"{name}.png").convert("RGBA")
+        hs = json.load(open(_CUR / "hotspots.json"))[name]
+        im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+        _HANDS[name] = (im, hs[0] * scale, hs[1] * scale)
+    im, hx, hy = _HANDS[name]
+    img.paste(im, (round(x - hx), round(y - hy)), im)
 
 
 def _fit(img, W, H):
@@ -151,8 +153,8 @@ def render(shots, out, size=(1920, 1080), fps=30, caption_h=118, seed=1):
             d.rounded_rectangle([x + 22, y + 26, x + 22 + gw, y + 74], 8, fill=(232, 240, 255, 225), outline="#0a60ff", width=2)
             d.text((x + 40, y + 34), ghost, font=f_type, fill="#0a3a99")
         hr = hand_rect[0]
-        if hr and hr[0] <= x <= hr[2] and hr[1] <= y <= hr[3] and not ghost: _hand(d, x, y, closed=pressed)
-        else: _cursor(d, x, y, pressed=pressed)
+        if hr and hr[0] <= x <= hr[2] and hr[1] <= y <= hr[3] and not ghost: _hand(img, x, y, closed=pressed)
+        else: _hand(img, x, y, name="arrow", scale=0.95)
         proc.stdin.write(img.tobytes()); nframe[0] += 1
 
     def now(): return nframe[0] / fps
