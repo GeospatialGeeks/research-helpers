@@ -2,7 +2,7 @@
 character by character, captions, and the sounds of a real session (mouse clicks, key presses) mixed in time.
 
     from research_helpers import screen_film as sf
-    shots = [sf.Shot("s000.png", caption="This is QGIS", hold=3),
+    shots = [sf.Shot("s000.png", caption="This is QGIS", hold=3)   # captions sit in a band below the picture,
              sf.Shot("s001.png", to=(812, 344), click=True, caption="Open the Processing menu"),
              sf.Shot("s002.png", to=(400, 300), drag_from=(90, 200), caption="Drag the tool onto the canvas"),
              sf.Shot("s003.png", to=(600, 120), click=True, type_text="South Asia high-speed line")]
@@ -36,6 +36,7 @@ class Shot:
     hold: float = 2.5                # seconds after the action
     note: tuple | None = None        # (term, explanation): a definition card, top right
     busy: float = 0                  # seconds of a spinning wait cursor after the click
+    drag_label: str | None = None    # name of what is dragged, carried beside the cursor while the button is held
 
 
 # ---- sounds ---------------------------------------------------------------------------------------------------------
@@ -86,10 +87,24 @@ def render(shots, out, size=(1920, 1080), fps=30, caption_h=118, seed=1):
     cur = [W * 0.5, H * 0.45]
     prev_base = None
 
-    def emit(base, x, y, cap, note=None, pressed=False, ripple=None, typed=None, typed_at=None, busy=None):
-        img = base.copy(); d = ImageDraw.Draw(img, "RGBA")
+    Hc = H - caption_h
+
+    def cam(base, z, cx, cy):
+        """Zoomed view of the picture area: z x magnification centred near (cx, cy); returns image and point mapper."""
+        if z <= 1.001: return base.copy(), (lambda px, py: (px, py))
+        w, h = W / z, Hc / z; x0 = min(max(cx - w / 2, 0), W - w); y0 = min(max(cy - h / 2, 0), Hc - h)
+        img = base.copy(); img.paste(base.crop((int(x0), int(y0), int(x0 + w), int(y0 + h))).resize((W, Hc), Image.LANCZOS), (0, 0))
+        return img, (lambda px, py: ((px - x0) * z, (py - y0) * z))
+
+    def emit(base, x, y, cap, note=None, pressed=False, ripple=None, typed=None, typed_at=None, busy=None, zoom=None, ghost=None):
+        img, mp = cam(base, *zoom) if zoom else (base.copy(), (lambda px, py: (px, py)))
+        x, y = mp(x, y); d = ImageDraw.Draw(img, "RGBA")
+        if zoom and zoom[0] > 1.2 and typed is None:     # highlight the field about to be typed into
+            d.rounded_rectangle([x - 170, y - 30, x + 170, y + 30], 10, outline=(10, 96, 255, 200), width=4)
+        if typed is not None and typed_at == "auto":      # the text appears in the field itself, under the cursor
+            typed_at = (max(8, x - 170), y - 25)
         if typed is not None and typed_at:
-            tx, ty = typed_at; w = max(260, f_type.getlength(typed) + 40)
+            tx, ty = typed_at; w = max(340, f_type.getlength(typed) + 40)
             d.rounded_rectangle([tx, ty, tx + w, ty + 50], 8, fill=(255, 255, 255, 245), outline="#0a60ff", width=3)
             d.text((tx + 16, ty + 8), typed, font=f_type, fill="#111")
             cx = tx + 16 + f_type.getlength(typed)
@@ -108,33 +123,38 @@ def render(shots, out, size=(1920, 1080), fps=30, caption_h=118, seed=1):
             d.text((bx + 20, 38), term, font=f_term, fill="#6b4e00")
             d.multiline_text((bx + 20, 76), "\n".join(lines), font=f_note, fill="#222", spacing=8)
         if cap:
-            d.rectangle([0, H - caption_h, W, H], fill=(24, 24, 28, 232))
             d.text((60, H - caption_h / 2), cap, font=f_cap, fill="white", anchor="lm")
         if busy is not None:
             for i in range(8):
                 ang = busy * 6 + i * math.pi / 4; c = int(60 + 190 * i / 8)
                 d.ellipse([x + 26 + 12 * math.cos(ang) - 3, y + 26 + 12 * math.sin(ang) - 3, x + 26 + 12 * math.cos(ang) + 3,
                            y + 26 + 12 * math.sin(ang) + 3], fill=(c, c, c, 255))
+        if ghost:
+            gw = f_type.getlength(ghost) + 36
+            d.rounded_rectangle([x + 22, y + 26, x + 22 + gw, y + 74], 8, fill=(232, 240, 255, 225), outline="#0a60ff", width=2)
+            d.text((x + 40, y + 34), ghost, font=f_type, fill="#0a3a99")
         _cursor(d, x, y, pressed=pressed)
         proc.stdin.write(img.tobytes()); nframe[0] += 1
 
     def now(): return nframe[0] / fps
 
-    def move(base, tx, ty, cap, note, pressed=False):
+    def move(base, tx, ty, cap, note, pressed=False, ghost=None):
         x0, y0 = cur; dist = math.hypot(tx - x0, ty - y0)
         n = max(1, int(fps * min(0.95, 0.35 + dist / 2400)))
         for i in range(1, n + 1):
-            e = _ease(i / n); emit(base, x0 + (tx - x0) * e, y0 + (ty - y0) * e, cap, note, pressed=pressed)
+            e = _ease(i / n); emit(base, x0 + (tx - x0) * e, y0 + (ty - y0) * e, cap, note, pressed=pressed, ghost=ghost)
         cur[:] = [tx, ty]
 
     for sh in shots:
-        base, s, ox, oy = _fit(Image.open(sh.image), W, H)
-        if sh.caption: pass
+        pic, s, ox, oy = _fit(Image.open(sh.image), W, H - caption_h)
+        base = Image.new("RGB", (W, H), (24, 24, 28)); base.paste(pic, (0, 0))
         to = (sh.to[0] * s + ox, sh.to[1] * s + oy) if sh.to else None
         if sh.drag_from and prev_base is not None and to:
             fx, fy = sh.drag_from[0] * s + ox, sh.drag_from[1] * s + oy
             move(prev_base, fx, fy, sh.caption, sh.note)
-            events.append((now(), "click")); move(prev_base, to[0], to[1], sh.caption, sh.note, pressed=True)
+            events.append((now(), "click"))
+            for i in range(int(0.35 * fps)): emit(prev_base, fx, fy, sh.caption, sh.note, pressed=True, ghost=sh.drag_label)   # press and lift
+            move(prev_base, to[0], to[1], sh.caption, sh.note, pressed=True, ghost=sh.drag_label)
             events.append((now(), "click"))
         elif to:
             move(prev_base if prev_base is not None else base, to[0], to[1], sh.caption, sh.note)
@@ -145,11 +165,15 @@ def render(shots, out, size=(1920, 1080), fps=30, caption_h=118, seed=1):
         if sh.busy:
             for i in range(int(sh.busy * fps)): emit(base, x, y, sh.caption, sh.note, busy=i / fps)
         if sh.type_text:
-            at = (min(x + 30, W - 700), min(y + 30, H - caption_h - 70)); t = ""
+            Z = 2.2; nz = int(0.5 * fps)
+            for i in range(1, nz + 1): emit(base, x, y, sh.caption, sh.note, zoom=(1 + (Z - 1) * _ease(i / nz), x, y))
+            t = ""
             for ch in sh.type_text:
                 t += ch; events.append((now(), "key"))
-                for _ in range(max(1, int(fps * rng.uniform(0.05, 0.11)))): emit(base, x, y, sh.caption, sh.note, typed=t, typed_at=at)
-            for _ in range(int(0.5 * fps)): emit(base, x, y, sh.caption, sh.note, typed=t, typed_at=at)
+                for _ in range(max(1, int(fps * rng.uniform(0.05, 0.11)))):
+                    emit(base, x, y, sh.caption, sh.note, typed=t, typed_at="auto", zoom=(Z, x, y))
+            for _ in range(int(0.6 * fps)): emit(base, x, y, sh.caption, sh.note, typed=t, typed_at="auto", zoom=(Z, x, y))
+            for i in range(1, nz + 1): emit(base, x, y, sh.caption, sh.note, zoom=(Z - (Z - 1) * _ease(i / nz), x, y))
         for _ in range(int(sh.hold * fps)): emit(base, x, y, sh.caption, sh.note)
         prev_base = base
     proc.stdin.close(); proc.wait()
