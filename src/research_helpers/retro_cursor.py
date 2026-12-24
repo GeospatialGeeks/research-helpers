@@ -165,6 +165,7 @@ class Step:
     double: bool = False
     right: bool = False           # right-click: different sound and press animation
     drag_to: tuple = None         # press at `to`, carry to drag_to with the button held, release
+    avoid: tuple = ()             # more points (source-image pixels) the caption must not cover
     busy: float = 0.0
     sound_open: bool = False      # a dialog opens with this step (chime)
     caption: str = ""
@@ -313,7 +314,7 @@ def render(steps, out, size=(1920, 1080), fps=24, scale=None, start=None, speed=
     for st in steps:
         base, k, ox, oy = C.fit(st.image)
         PT = dict(kind=st.pointer, badge=st.badge); TX = dict(caption=st.caption, note=st.note)
-        C.avoid = [(ox + q[0] * k, oy + q[1] * k) for q in (st.to, st.drag_to) if q is not None]   # caption keeps clear
+        C.avoid = [(ox + q[0] * k, oy + q[1] * k) for q in (st.to, st.drag_to, *st.avoid) if q is not None]   # caption keeps clear
         if st.prev_image is not None and prev is None: prev = C.fit(st.prev_image)[0]
         view = (st.zoom or st.pan_by) and prev is not None   # a map move: travel over the old view, then move it
         if st.to is not None:
