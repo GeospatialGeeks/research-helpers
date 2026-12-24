@@ -37,6 +37,7 @@ class Shot:
     note: tuple | None = None        # (term, explanation): a definition card, top right
     busy: float = 0                  # seconds of a spinning wait cursor after the click
     drag_label: str | None = None    # name of what is dragged, carried beside the cursor while the button is held
+    hand: tuple | None = None        # (x0, y0, x1, y1) of the map canvas: there the cursor is QGIS's pan hand (fist when pressed)
 
 
 # ---- sounds ---------------------------------------------------------------------------------------------------------
@@ -60,6 +61,21 @@ def _cursor(d, x, y, s=1.4, pressed=False):
     pts = [(x + a * s, y + b * s) for a, b in ARROW]
     d.polygon([(px + 2, py + 2) for px, py in pts], fill=(0, 0, 0, 70))       # soft shadow
     d.polygon(pts, fill="white" if not pressed else "#dfe8ff", outline="black", width=2)
+
+
+def _hand(d, x, y, closed=False, s=1.25):
+    """The pan cursor: an open hand, or a fist while the button is held. (x, y) is the centre of the palm."""
+    k = lambda a, b, c, e: [x + a * s, y + b * s, x + c * s, y + e * s]
+    ol, fill = "black", "white"
+    if closed:
+        for i in range(4): d.rounded_rectangle(k(-11 + i * 6, -12, -5 + i * 6, -2), 3, fill=fill, outline=ol, width=2)
+    else:
+        for i, top in enumerate((-22, -26, -25, -20)):
+            d.rounded_rectangle(k(-11 + i * 6, top, -5 + i * 6, -2), 3, fill=fill, outline=ol, width=2)
+        d.rounded_rectangle(k(-19, -6, -9, 0), 3, fill=fill, outline=ol, width=2)        # thumb
+    d.rounded_rectangle(k(-12, -6, 13, 12), 6, fill=fill, outline=ol, width=2)          # palm
+    if not closed:
+        for i in range(1, 4): d.line(k(-11 + i * 6, -4, -11 + i * 6, -1), fill=fill, width=3)
 
 
 def _fit(img, W, H):
@@ -88,6 +104,7 @@ def render(shots, out, size=(1920, 1080), fps=30, caption_h=118, seed=1):
     prev_base = None
 
     Hc = H - caption_h
+    hand_rect = [None]               # map-canvas rect of the shot being drawn, in frame pixels
 
     def cam(base, z, cx, cy):
         """Zoomed view of the picture area: z x magnification centred near (cx, cy); returns image and point mapper."""
@@ -133,7 +150,9 @@ def render(shots, out, size=(1920, 1080), fps=30, caption_h=118, seed=1):
             gw = f_type.getlength(ghost) + 36
             d.rounded_rectangle([x + 22, y + 26, x + 22 + gw, y + 74], 8, fill=(232, 240, 255, 225), outline="#0a60ff", width=2)
             d.text((x + 40, y + 34), ghost, font=f_type, fill="#0a3a99")
-        _cursor(d, x, y, pressed=pressed)
+        hr = hand_rect[0]
+        if hr and hr[0] <= x <= hr[2] and hr[1] <= y <= hr[3] and not ghost: _hand(d, x, y, closed=pressed)
+        else: _cursor(d, x, y, pressed=pressed)
         proc.stdin.write(img.tobytes()); nframe[0] += 1
 
     def now(): return nframe[0] / fps
@@ -149,6 +168,7 @@ def render(shots, out, size=(1920, 1080), fps=30, caption_h=118, seed=1):
         pic, s, ox, oy = _fit(Image.open(sh.image), W, H - caption_h)
         base = Image.new("RGB", (W, H), (24, 24, 28)); base.paste(pic, (0, 0))
         to = (sh.to[0] * s + ox, sh.to[1] * s + oy) if sh.to else None
+        hand_rect[0] = tuple(v * s + o for v, o in zip(sh.hand, (ox, oy, ox, oy))) if sh.hand else None
         if sh.drag_from and prev_base is not None and to:
             fx, fy = sh.drag_from[0] * s + ox, sh.drag_from[1] * s + oy
             move(prev_base, fx, fy, sh.caption, sh.note)
