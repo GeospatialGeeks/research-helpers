@@ -1,0 +1,7 @@
+arrow 0x0 hot 0,0
+open_hand 30x32 hot 15,16
+closed_hand 30x32 hot 15,16
+ibeam 28x30 hot 14,15
+busy 0x0 hot 0,12
+pointing_hand 0x0 hot 10,0
+arrow (system) 0x0 hot 0,0
